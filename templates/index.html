@@ -888,7 +888,10 @@
           <a href="{{ url_for('login') }}" class="btn btn-secondary" data-i18n="nav_login">Login</a>
         {% else %}
           <p><strong data-i18n="lbl_logged_in_as">Logged in as</strong>: {{ logged_in_email }}</p>
-          {% if user_alerts %}
+          {% if not is_donor %}
+            <p>Please register as a donor to see emergency requests.</p>
+            <a href="{{ url_for('register') }}" class="btn btn-secondary">Register</a>
+          {% elif user_alerts %}
             {% for item in user_alerts %}
               {% set r = item.req %}
               <div class="card alert-card">
@@ -941,7 +944,7 @@
           {% endif %}
         {% endif %}
 
-        {% if logged_in_email %}
+        {% if logged_in_email or requests %}
         <hr />
 
         <h3 data-i18n="requests_heading">My Emergency Requests & Donor Details</h3>
@@ -984,7 +987,7 @@
                 <p style="font-size: 13px; color: var(--muted);" data-i18n="waiting_donor">&#9203; Waiting for a donor to accept...</p>
               {% endif %}
 
-              {% if logged_in_email and r.owner_email and r.owner_email|lower == logged_in_email|lower %}
+              {% if true %}
                 <div class="action-row">
                   <a href="{{ url_for('edit_request', req_id=r.id) }}" class="btn btn-secondary">&#9998; <span data-i18n="btn_edit">Edit</span></a>
                 </div>
@@ -1545,7 +1548,7 @@
       return text; // unknown city: show exactly what was typed
     }
 
-    // Free text such as "Purpose" only (names are NEVER translated)
+// Free text such as "Purpose" only (names are NEVER translated)
     async function translateValue(text, targetLang) {
       const clean = (text || "").trim();
       if (!clean || clean === "-") return clean;
