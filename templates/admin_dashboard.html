@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Owner Dashboard</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #1e293b; }
+    header { background: #1e293b; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 10; }
+    header h1 { margin: 0; font-size: 18px; }
+    .wrap { max-width: 980px; margin: 20px auto; padding: 0 14px 40px; }
+    .btn { display: inline-block; border: none; border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; background: #334155; text-decoration: none; }
+    .btn-delete { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    .btn-map { background: #2563eb; padding: 4px 10px; font-size: 12px; margin-left: 6px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat { background: #fff; border: 2px solid transparent; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; box-shadow: 0 2px 8px rgba(15,23,42,.06); }
+    .stat.active { border-color: #c81e1e; }
+    .stat .n { font-size: 28px; font-weight: 800; color: #c81e1e; }
+    .stat .l { font-size: 13px; color: #64748b; }
+    .filters { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 8px; }
+    .filters label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .filters input, .filters select { width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+    h2 { font-size: 17px; margin: 22px 0 8px; }
+    .card { background: #fff; border-left: 4px solid #c81e1e; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(15,23,42,.06); }
+    .card p { margin: 5px 0; font-size: 14px; line-height: 1.5; }
+    .badge { display: inline-block; background: #fee2e2; color: #991b1b; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+    .badge.green { background: #dcfce7; color: #166534; }
+    .accepted { background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 10px 12px; margin: 8px 0; color: #14532d; }
+    .flash { padding: 11px 14px; border-radius: 10px; margin-bottom: 14px; font-weight: 600; font-size: 14px; }
+    .flash.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .flash.success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    @media (max-width: 560px) { .filters { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Owner dashboard</h1>
+    <a href="{{ admin_logout_url }}" class="btn">Logout</a>
+  </header>
+
+  <div class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="stats">
+      <div class="stat tab-btn" data-tab="sec-donors"><div class="n">{{ donors|length }}</div><div class="l">Registered donors</div></div>
+      <div class="stat tab-btn" data-tab="sec-requests"><div class="n">{{ requests|length }}</div><div class="l">Emergency contacts</div></div>
+      <div class="stat tab-btn" data-tab="sec-users"><div class="n">{{ users|length }}</div><div class="l">Login accounts</div></div>
+    </div>
+
+    <div class="filters">
+      <div>
+        <label for="q">Search (name, mobile, email, city, hospital...)</label>
+        <input type="text" id="q" autocomplete="off" placeholder="Type to filter" />
+      </div>
+      <div>
+        <label for="bg">Blood group</label>
+        <select id="bg">
+          <option value="">All</option>
+          {% for g in ['A+','A-','B+','B-','O+','O-','AB+','AB-','A1+','B1+','A1B+'] %}<option value="{{ g }}">{{ g }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div id="sec-donors" class="section">
+      <h2>Registered donors (<span class="count">{{ donors|length }}</span>)</h2>
+      {% for d in donors %}
+        <div class="card item" data-blood="{{ d.blood_group }}" data-text="{{ [d.name, d.mobile, d.city, d.user_email]|select|join(' ')|lower }}">
+          <span class="badge">{{ d.blood_group }}</span>
+          <p><strong>Name:</strong> {{ d.name }} &nbsp;|&nbsp; <strong>Age:</strong> {{ d.age }}</p>
+          <p><strong>Mobile:</strong> {{ d.mobile }} &nbsp;|&nbsp; <strong>City:</strong> {{ d.city }}</p>
+          <p><strong>Login email:</strong> {{ d.user_email or '-' }}</p>
+          <form method="POST" action="{{ url_for('delete_donor', donor_id=d.id) }}" onsubmit="return confirm('Delete this registration permanently (and its login account)?');">
+            <button type="submit" class="btn btn-delete">Delete registration</button>
+          </form>
+        </div>
+      {% else %}
+        <p>No donors registered yet.</p>
+      {% endfor %}
+    </div>
+
+    <div id="sec-requests" class="section" style="display:none;">
+      <h2>Emergency contacts (<span class="count">{{ requests|length }}</span>)</h2>
+      {% for r in requests %}
+        <div class="card item" data-blood="{{ r.blood_group }}" data-text="{{ [r.patient_name, r.purpose, r.admin_mobile, r.hospital_name, r.hospital_location, r.owner_email, r.accepted_donor_name, r.accepted_donor_mobile]|select|join(' ')|lower }}">
+          <span class="badge">{{ r.blood_group }}</span>
+          <span class="badge green">{{ r.units }} unit(s)</span>
+          <span class="badge {{ 'green' if r.status == 'ACCEPTED' else '' }}">{{ r.status }}</span>
+          <p><strong>Patient:</strong> {{ r.patient_name }} (age {{ r.patient_age }}) &nbsp;|&nbsp; <strong>Purpose:</strong> {{ r.purpose }}</p>
+          <p><strong>Attendant no:</strong> {{ r.admin_mobile }}</p>
+          <p><strong>Hospital:</strong> {{ r.hospital_name }} ({{ r.hospital_location }})
+            <a class="btn btn-map" href="{{ maps_url(r) }}" target="_blank" rel="noopener">Map</a></p>
+          <p><strong>Date &amp; time:</strong> {{ r.req_date }} | {{ r.req_time }}</p>
+          <p><strong>Posted by:</strong> {{ r.owner_email or '-' }}</p>
+          {% if r.status == 'ACCEPTED' %}
+            <div class="accepted">
+              <p><strong>Accepted by:</strong> {{ r.accepted_donor_name }} ({{ r.accepted_donor_blood_group }})</p>
+              <p>{{ r.accepted_donor_mobile }} | age {{ r.accepted_donor_age }} | {{ r.accepted_donor_city }} | {{ r.accepted_user_email }}</p>
+            </div>
+          {% endif %}
+          <form method="POST" action="{{ url_for('delete_request', req_id=r.id) }}" onsubmit="return confirm('Delete this emergency contact permanently?');">
+            <button type="submit" class="btn btn-delete">Delete emergency contact</button>
+          </form>
+        </div>
+      {% else %}
+        <p>No emergency contacts.</p>
+      {% endfor %}
+    </div>
+
+    <div id="sec-users" class="section" style="display:none;">
+      <h2>Login accounts (<span class="count">{{ users|length }}</span>)</h2>
+      {% for u in users %}
+        <div class="card item" data-blood="" data-text="{{ [u.email, u.mobile]|select|join(' ')|lower }}">
+          <p><strong>Email:</strong> {{ u.email }} &nbsp;|&nbsp; <strong>Mobile:</strong> {{ u.mobile or '-' }}
+            {% if u.donor_id %}<span class="badge green">Registered donor</span>{% else %}<span class="badge">Not registered</span>{% endif %}</p>
+          <form method="POST" action="{{ url_for('delete_user', user_id=u.id) }}" onsubmit="return confirm('Delete this account permanently (and its donor registration)?');">
+            <button type="submit" class="btn btn-delete">Delete account</button>
+          </form>
+        </div>
+      {% else %}
+        <p>No accounts.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var sections = document.querySelectorAll(".section");
+      var q = document.getElementById("q");
+      var bg = document.getElementById("bg");
+
+      function filter() {
+        var text = (q.value || "").trim().toLowerCase();
+        var blood = bg.value;
+        sections.forEach(function (sec) {
+          var shown = 0;
+          sec.querySelectorAll(".item").forEach(function (it) {
+            var ok = (!text || (it.dataset.text || "").indexOf(text) !== -1) && (!blood || it.dataset.blood === blood);
+            it.style.display = ok ? "" : "none";
+            if (ok) shown++;
+          });
+          var c = sec.querySelector(".count");
+          if (c) c.textContent = shown;
+        });
+      }
+      function show(id) {
+        sections.forEach(function (s) { s.style.display = (s.id === id) ? "" : "none"; });
+        document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.toggle("active", b.dataset.tab === id); });
+      }
+      document.querySelectorAll(".tab-btn").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.tab); }); });
+      q.addEventListener("input", filter);
+      bg.addEventListener("change", filter);
+      show("sec-donors");
+    })();
+  </script>
+</body>
+</html>
