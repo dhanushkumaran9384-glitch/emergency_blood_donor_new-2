@@ -4,7 +4,7 @@ import json
 import os
 import re
 import shutil
-import sqlite3
+import db_compat as sqlite3
 import threading
 import time
 from urllib.parse import quote_plus
