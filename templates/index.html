@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang or 'ta' }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Blood Donor</title>
+  <style>
+    :root {
+      --primary: #c81e1e;
+      --primary-dark: #9b1c1c;
+      --card: rgba(255, 255, 255, 0.92);
+      --text: #1e293b;
+      --muted: #475569;
+      --border: rgba(226, 232, 240, 0.95);
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --error-bg: #fee2e2;
+      --error-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      position: relative;
+      overflow-x: hidden;
+      background-color: #fde8e8;
+      background-image:
+        radial-gradient(circle at 10% 15%, rgba(220, 38, 38, 0.24) 0%, transparent 42%),
+        radial-gradient(circle at 90% 20%, rgba(244, 63, 94, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(185, 28, 28, 0.22) 0%, transparent 48%),
+        linear-gradient(135deg, #fff1f2 0%, #ffe4e6 42%, #fecdd3 100%);
+    }
+
+    .bg-pattern-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cg fill='none' stroke='%23be123c' stroke-width='1.3'%3E%3Ccircle cx='70' cy='70' r='34' stroke-dasharray='5 5'/%3E%3Ccircle cx='70' cy='70' r='16'/%3E%3Cpath d='M70 18 L70 34 M70 106 L70 122 M18 70 L34 70 M106 70 L122 70'/%3E%3Cpath d='M24 24 L36 36 M104 104 L116 116 M116 24 L104 36 M36 104 L24 116' opacity='0.55'/%3E%3C/g%3E%3Cg fill='%23e11d48' opacity='0.22'%3E%3Ccircle cx='20' cy='20' r='3'/%3E%3Ccircle cx='120' cy='20' r='3'/%3E%3Ccircle cx='20' cy='120' r='3'/%3E%3Ccircle cx='120' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 140px 140px;
+    }
+
+    .bg-shape {
+      position: fixed;
+      border-radius: 50%;
+      z-index: 0;
+      pointer-events: none;
+      filter: blur(2px);
+    }
+    .bg-shape-1 {
+      width: 340px;
+      height: 340px;
+      top: 70px;
+      left: -90px;
+      background: radial-gradient(circle, rgba(225, 29, 72, 0.22), rgba(254, 205, 211, 0.05));
+      border: 2px dashed rgba(190, 18, 60, 0.18);
+    }
+    .bg-shape-2 {
+      width: 400px;
+      height: 400px;
+      bottom: -110px;
+      right: -110px;
+      background: radial-gradient(circle, rgba(185, 28, 28, 0.22), rgba(255, 228, 230, 0.05));
+      border: 2px solid rgba(190, 18, 60, 0.16);
+    }
+    .bg-shape-3 {
+      width: 220px;
+      height: 220px;
+      top: 48%;
+      right: 6%;
+      background: radial-gradient(circle, rgba(251, 113, 133, 0.22), transparent 70%);
+    }
+
+    /* Floating blood drops */
+    .drop {
+      position: fixed;
+      z-index: 0;
+      pointer-events: none;
+      width: 22px;
+      height: 30px;
+      background: rgba(220, 38, 38, 0.35);
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: floatUp 14s linear infinite;
+    }
+    .drop::before {
+      content: "";
+      position: absolute;
+      top: -9px;
+      left: 3px;
+      border: 8px solid transparent;
+      border-bottom: 14px solid rgba(220, 38, 38, 0.35);
+      border-top: 0;
+    }
+    .drop:nth-of-type(1) { left: 8%;  animation-duration: 16s; }
+    .drop:nth-of-type(2) { left: 24%; animation-duration: 12s; animation-delay: -4s; width: 16px; height: 22px; }
+    .drop:nth-of-type(3) { left: 46%; animation-duration: 18s; animation-delay: -8s; }
+    .drop:nth-of-type(4) { left: 68%; animation-duration: 13s; animation-delay: -2s; width: 18px; height: 25px; }
+    .drop:nth-of-type(5) { left: 88%; animation-duration: 17s; animation-delay: -10s; }
+    @keyframes floatUp {
+      from { top: 105%; opacity: 0; }
+      15%  { opacity: 1; }
+      to   { top: -10%; opacity: 0; }
+    }
+
+    header {
+      background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #dc2626 100%);
+      color: #fff;
+      padding: 16px 28px;
+      box-shadow: 0 8px 24px rgba(153, 27, 27, 0.28);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .nav-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .brand-dot {
+      width: 14px;
+      height: 14px;
+      background: #fde047;
+      border-radius: 50%;
+      box-shadow: 0 0 12px #fde047;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    nav a {
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    nav a:hover {
+      background: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+    nav a.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .alert-banner {
+      display: none;
+      background: #fde047;
+      color: #7f1d1d;
+      text-align: center;
+      padding: 12px 16px;
+      font-weight: 800;
+      font-size: 15px;
+      text-decoration: none;
+      border-bottom: 2px solid #eab308;
+    }
+    .alert-banner.show { display: block; }
+    .push-btn {
+      background: #fde047;
+      color: #7f1d1d;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+    .push-btn:hover { background: #facc15; }
+
+    .lang-form {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 4px;
+    }
+    .lang-select {
+      width: auto !important;
+      padding: 7px 12px !important;
+      border-radius: 999px !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+      background: #fff !important;
+      color: var(--primary-dark) !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      cursor: pointer;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 920px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+    .panel {
+      background: var(--card);
+      padding: 28px;
+      border-radius: 20px;
+      border: 1px solid rgba(254, 205, 211, 0.95);
+      box-shadow:
+        0 18px 40px rgba(136, 19, 55, 0.14),
+        0 4px 12px rgba(15, 23, 42, 0.06);
+      backdrop-filter: blur(10px);
+    }
+
+    .hero {
+      background:
+        radial-gradient(circle at top right, rgba(225, 29, 72, 0.18), transparent 58%),
+        linear-gradient(135deg, rgba(255, 245, 245, 0.95) 0%, rgba(255, 228, 230, 0.95) 100%);
+      border: 1px solid #fecdd3;
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 22px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      color: var(--primary-dark);
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: #334155;
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .stat-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 241, 242, 0.95) 100%);
+      border: 1px solid #fecdd3;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(190, 18, 60, 0.08);
+    }
+    .stat-num {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .stat-label {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    h2, h3 {
+      margin-top: 0;
+      color: var(--primary-dark);
+    }
+    .form-group { margin-bottom: 16px; position: relative; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #334155;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 15px;
+      background: rgba(255, 255, 255, 0.96);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(200, 30, 30, 0.14);
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .password-wrap input {
+      padding-right: 46px !important;
+    }
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent !important;
+      color: #475569 !important;
+      border: none !important;
+      padding: 6px 8px !important;
+      min-height: auto !important;
+      box-shadow: none !important;
+      transform: none !important;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px !important;
+    }
+    .eye-btn:hover {
+      background: rgba(200, 30, 30, 0.08) !important;
+      color: var(--primary-dark) !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    /* City input + right arrow + dropdown list */
+    .city-combo-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .city-combo-wrap input {
+      padding-right: 40px !important;
+    }
+    .city-arrow-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent !important;
+      color: #475569 !important;
+      border: none !important;
+      padding: 6px 8px !important;
+      min-height: auto !important;
+      box-shadow: none !important;
+      transform: none !important;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      border-radius: 6px !important;
+    }
+    .city-arrow-btn:hover {
+      background: rgba(200, 30, 30, 0.1) !important;
+      color: var(--primary-dark) !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+    .city-dropdown-list {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 210px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1.5px solid #fda4af;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+      z-index: 80;
+    }
+    .city-dropdown-list.open {
+      display: block;
+    }
+    .city-option-item {
+      padding: 10px 13px;
+      font-size: 14px;
+      color: #1e293b;
+      cursor: pointer;
+      border-bottom: 1px solid #fff1f2;
+    }
+    .city-option-item:last-child {
+      border-bottom: none;
+    }
+    .city-option-item:hover {
+      background: #ffe4e6;
+      color: var(--primary-dark);
+      font-weight: 600;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0;
+    }
+    .checkbox-row input { width: 18px; height: 18px; accent-color: var(--primary); }
+    .checkbox-row label { margin: 0; font-weight: 500; }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn, button[type="submit"] {
+      background: linear-gradient(135deg, #c81e1e 0%, #9b1c1c 100%);
+      color: #ffffff !important;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn:hover, button[type="submit"]:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(155, 28, 28, 0.28);
+    }
+    .btn-secondary {
+      background: #ffffff !important;
+      color: var(--primary-dark) !important;
+      border: 1.5px solid #fecdd3;
+    }
+    button[type="submit"].btn-secondary {
+      background: #ffffff !important;
+      color: var(--primary-dark) !important;
+      border: 1.5px solid #fecdd3;
+    }
+    .btn-accept { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important; }
+    .btn-reject, .btn-delete { background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important; }
+    .btn-call {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+      font-size: 13px;
+      padding: 6px 12px;
+      min-height: auto;
+      border-radius: 8px;
+      margin-left: 8px;
+    }
+
+    .flash {
+      padding: 13px 16px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .flash.success {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid #86efac;
+    }
+    .flash.error {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid #fca5a5;
+    }
+
+    .card {
+      border: 1px solid #fecdd3;
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 241, 242, 0.95) 100%);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    }
+    .alert-card {
+      border: 1.5px solid #fca5a5;
+      border-left: 4px solid #dc2626;
+      background: linear-gradient(135deg, rgba(255, 245, 245, 0.96) 0%, rgba(255, 228, 230, 0.96) 100%);
+    }
+    .accepted-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--success-bg);
+      border: 1px solid #86efac;
+      color: #14532d;
+    }
+    .badge {
+      display: inline-block;
+      background: #fee2e2;
+      color: var(--primary-dark);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      margin-right: 6px;
+    }
+    .badge-green {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .alert-details {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #fca5a5;
+    }
+    .alert-details.show { display: block; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 26px 0; }
+  </style>
+</head>
+<body>
+  <div class="bg-pattern-layer" aria-hidden="true"></div>
+  <div class="bg-shape bg-shape-1" aria-hidden="true"></div>
+  <div class="bg-shape bg-shape-2" aria-hidden="true"></div>
+  <div class="bg-shape bg-shape-3" aria-hidden="true"></div>
+  <div class="drop" aria-hidden="true"></div>
+  <div class="drop" aria-hidden="true"></div>
+  <div class="drop" aria-hidden="true"></div>
+  <div class="drop" aria-hidden="true"></div>
+  <div class="drop" aria-hidden="true"></div>
+
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>Emergency Blood Donor</span>
+      </div>
+      <nav>
+        <a href="{{ url_for('home') }}" class="{{ 'active' if active_tab == 'home' else '' }}" data-i18n="nav_home">Home</a>
+        {% if session.get('user_email') %}
+          <a href="{{ url_for('logout') }}" data-i18n="btn_logout">Logout</a>
+        {% else %}
+          <a href="{{ url_for('login') }}" class="{{ 'active' if active_tab == 'login' else '' }}" data-i18n="nav_login">Login</a>
+        {% endif %}
+        {% if not session.get('donor_id') %}
+          <a href="{{ url_for('register') }}" class="{{ 'active' if active_tab == 'register' else '' }}" data-i18n="nav_register">Register</a>
+        {% endif %}
+        <a href="{{ url_for('find_blood') }}" class="{{ 'active' if active_tab == 'find_blood' else '' }}" data-i18n="nav_find">Find Blood</a>
+        <a href="{{ url_for('emergency_contact') }}" class="{{ 'active' if active_tab in ('emergency', 'edit_request') else '' }}" data-i18n="nav_emergency">Emergency Contact</a>
+        <a href="{{ url_for('about') }}" class="{{ 'active' if active_tab == 'about' else '' }}" data-i18n="nav_about">About</a>
+
+        {% if push_enabled and session.get('user_email') %}
+          <button type="button" id="enablePushBtn" class="push-btn" style="display:none;">&#128276; <span data-i18n="btn_notify">Enable Notifications</span></button>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('set_language') }}" class="lang-form" id="langForm">
+          <input type="hidden" name="next_url" value="{{ request.path }}{% if request.query_string %}?{{ request.query_string.decode('utf-8') }}{% endif %}" />
+          <select name="lang" id="langSelect" class="lang-select" aria-label="Select Language">
+            <option value="ta" {{ 'selected' if current_lang == 'ta' else '' }}>Tamil (தமிழ்)</option>
+            <option value="en" {{ 'selected' if current_lang == 'en' else '' }}>English</option>
+            <option value="hi" {{ 'selected' if current_lang == 'hi' else '' }}>Hindi (हिन्दी)</option>
+            <option value="kn" {{ 'selected' if current_lang == 'kn' else '' }}>Kannada (ಕನ್ನಡ)</option>
+            <option value="ml" {{ 'selected' if current_lang == 'ml' else '' }}>Malayalam (മലയാളം)</option>
+            <option value="te" {{ 'selected' if current_lang == 'te' else '' }}>Telugu (తెలుగు)</option>
+          </select>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  {% if session.get('user_email') %}
+    <a href="{{ url_for('emergency_contact') }}" id="alertBanner" class="alert-banner">
+      &#129656; <span data-i18n="new_alert_banner">New emergency blood request</span> (<span id="alertCount">0</span>)
+    </a>
+  {% endif %}
+
+  <div class="container">
+    <div class="panel">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% if active_tab == 'home' %}
+        <div class="hero">
+          <h1 data-i18n="hero_title">ஒவ்வொரு துளியும் உயிர் காக்கும்</h1>
+          <p data-i18n="hero_desc">
+            அவசர காலங்களில் ரத்த தானிகளை உடனடியாகத் தேடவும், ரத்த தானியாகப் பதிவு செய்யவும், எமர்ஜென்சி காண்டாக்ட் மூலம் விரைவாக இணைக்கவும் இந்த தளம் உதவுகிறது.
+          </p>
+          <div class="hero-actions">
+            <a href="{{ url_for('emergency_contact') }}" class="btn" data-i18n="nav_emergency">Emergency Contact</a>
+            <a href="{{ url_for('find_blood') }}" class="btn btn-secondary" data-i18n="nav_find">Find Blood</a>
+            {% if not session.get('user_email') %}
+              <a href="{{ url_for('login') }}" class="btn btn-secondary" data-i18n="nav_login">Login</a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num">{{ donor_count }}</div>
+            <div class="stat-label" data-i18n="stat_donors">Registered Donors</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">{{ req_count }}</div>
+            <div class="stat-label" data-i18n="stat_requests">Emergency Requests</div>
+          </div>
+        </div>
+
+      {% elif active_tab == 'login' %}
+        <h2 data-i18n="nav_login">Login</h2>
+        <form method="POST" action="{{ url_for('login') }}">
+          <div class="form-group">
+            <label for="lg_mobile" data-i18n="lbl_mobile_10">Mobile Number (10 digits only)</label>
+            <input type="text" id="lg_mobile" name="mobile" maxlength="10" inputmode="numeric" autocomplete="off"
+                   value="{{ request.form.get('mobile', '') if request.method == 'POST' else '' }}"
+                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);" required />
+          </div>
+          <div class="form-group">
+            <label for="email" data-i18n="lbl_email">Email ID</label>
+            <input type="email" id="email" name="email" placeholder="example@gmail.com" autocomplete="off"
+                   value="{{ request.form.get('email', '') if request.method == 'POST' else '' }}" required />
+          </div>
+          <div class="form-group">
+            <label for="password" data-i18n="lbl_password">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="password" name="password" placeholder="Enter password" autocomplete="off" required />
+              <button type="button" class="eye-btn" id="togglePasswordBtn" aria-label="Show or hide password" title="Show / Hide Password">
+                <svg id="eyeOpenIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg id="eyeClosedIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p style="font-size: 13px; color: var(--muted); line-height: 1.6;" data-i18n="login_hint">New here? Fill all 3 fields and press 'Create Account'. Already have an account? Press 'Login'.</p>
+          <div class="form-actions">
+            <button type="submit" name="action" value="login" id="loginSubmitBtn" data-i18n="nav_login">Login</button>
+            <button type="submit" name="action" value="create" class="btn-secondary" data-i18n="btn_create_account">Create Account</button>
+          </div>
+        </form>
+
+      {% elif active_tab == 'register' %}
+        <h2 data-i18n="reg_heading">Donor Register</h2>
+        <form method="POST" action="{{ url_for('register') }}">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="name" data-i18n="lbl_name">Name</label>
+              <input type="text" id="name" name="name" required />
+            </div>
+
+            <div class="form-group">
+              <label for="mobile" data-i18n="lbl_mobile_10">Mobile Number (10 digits only)</label>
+              <input
+                type="text"
+                id="mobile"
+                name="mobile"
+                maxlength="10"
+                inputmode="numeric"
+                value="{{ account_mobile }}"
+                {{ 'readonly' if account_mobile else '' }}
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="age" data-i18n="lbl_age">Age</label>
+              <input type="number" id="age" name="age" min="18" max="65" required />
+            </div>
+
+            <div class="form-group">
+              <label for="blood_group" data-i18n="lbl_blood">Blood Group</label>
+              <select id="blood_group" name="blood_group" required>
+                <option value="">-- Select Blood Group --</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="A1+">A1+ (A1 பாசிட்டிவ்)</option>
+                <option value="B1+">B1+ (B1 பாசிட்டிவ்)</option>
+                <option value="A1B+">A1B+ (A1B பாசிட்டிவ்)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="city" data-i18n="lbl_city">City</label>
+              <div class="city-combo-wrap" data-city-combo>
+                <input type="text" id="city" name="city" autocomplete="off" required />
+                <button type="button" class="city-arrow-btn" aria-label="Show city list" title="Show city list">&#9662;</button>
+                <div class="city-dropdown-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="agreed" name="agreed" required />
+            <label for="agreed" data-i18n="lbl_agree">Agree all conditions</label>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" data-i18n="btn_confirm">Confirm</button>
+          </div>
+        </form>
+
+      {% elif active_tab == 'find_blood' %}
+        <h2 data-i18n="nav_find">Find Blood</h2>
+        <form method="POST" action="{{ url_for('find_blood') }}">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="search_blood" data-i18n="lbl_blood">Blood Group</label>
+              <select id="search_blood" name="blood_group" required>
+                <option value="">-- Select Blood Group --</option>
+                {% for bg_val, bg_lbl in [('A+', 'A+'), ('A-', 'A-'), ('B+', 'B+'), ('B-', 'B-'), ('O+', 'O+'), ('O-', 'O-'), ('AB+', 'AB+'), ('AB-', 'AB-'), ('A1+', 'A1+ (A1 பாசிட்டிவ்)'), ('B1+', 'B1+ (B1 பாசிட்டிவ்)'), ('A1B+', 'A1B+ (A1B பாசிட்டிவ்)')] %}
+                  <option value="{{ bg_val }}" {{ 'selected' if selected_blood == bg_val else '' }}>{{ bg_lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="search_city" data-i18n="lbl_city">City</label>
+              <div class="city-combo-wrap" data-city-combo>
+                <input type="text" id="search_city" name="city" value="{{ selected_city or '' }}" autocomplete="off" required />
+                <button type="button" class="city-arrow-btn" aria-label="Show city list" title="Show city list">&#9662;</button>
+                <div class="city-dropdown-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" data-i18n="btn_search">Search</button>
+          </div>
+        </form>
+
+        {% if searched %}
+          <hr />
+          <h3><span data-i18n="results_heading">Search Results</span> ({{ donors|length }})</h3>
+          {% if donors %}
+            {% for d in donors %}
+              <div class="card">
+                <span class="badge">{{ d.blood_group }}</span>
+                <p><strong data-i18n="lbl_name">Name</strong>: <span class="dyn-name">{{ d.name }}</span></p>
+                <p><strong data-i18n="lbl_age">Age</strong>: {{ d.age }}</p>
+                <p><strong data-i18n="lbl_city">City</strong>: <span class="dyn-city">{{ d.city }}</span></p>
+                <p>
+                  <strong data-i18n="lbl_contact_no">Contact Number</strong>: {{ d.mobile }}
+                  <a class="btn btn-call" href="tel:{{ d.mobile }}" data-i18n="btn_call">Call</a>
+                </p>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p data-i18n="no_donors">No matching donors found.</p>
+          {% endif %}
+        {% endif %}
+
+      {% elif active_tab == 'emergency' %}
+        <h2 data-i18n="nav_emergency">Emergency Contact</h2>
+        <form method="POST" action="{{ url_for('emergency_contact') }}">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="patient_name" data-i18n="lbl_patient_name">Patient Name</label>
+              <input type="text" id="patient_name" name="patient_name" autocomplete="off" required />
+            </div>
+
+            <div class="form-group">
+              <label for="patient_age" data-i18n="lbl_patient_age">Patient Age</label>
+              <input type="number" id="patient_age" name="patient_age" min="1" max="120" required />
+            </div>
+
+            <div class="form-group">
+              <label for="purpose" data-i18n="lbl_purpose">Purpose</label>
+              <input type="text" id="purpose" name="purpose" autocomplete="off" required />
+            </div>
+
+            <div class="form-group">
+              <label for="blood_group" data-i18n="lbl_blood">Blood Group</label>
+              <select id="blood_group" name="blood_group" required>
+                <option value="">-- Select Blood Group --</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="A1+">A1+ (A1 பாசிட்டிவ்)</option>
+                <option value="B1+">B1+ (B1 பாசிட்டிவ்)</option>
+                <option value="A1B+">A1B+ (A1B பாசிட்டிவ்)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="units" data-i18n="lbl_units">Units</label>
+              <input type="number" id="units" name="units" min="1" max="20" required />
+            </div>
+
+            <div class="form-group">
+              <label for="admin_mobile" data-i18n="lbl_admin_mobile">Admin / Attendant Number (10 digits)</label>
+              <input
+                type="text"
+                id="admin_mobile"
+                name="admin_mobile"
+                maxlength="10"
+                inputmode="numeric"
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="hospital_name" data-i18n="lbl_hospital">Hospital Name</label>
+              <input type="text" id="hospital_name" name="hospital_name" autocomplete="off" required />
+            </div>
+
+            <div class="form-group">
+              <label for="hospital_location" data-i18n="lbl_location">Hospital Location</label>
+              <div class="city-combo-wrap" data-city-combo>
+                <input type="text" id="hospital_location" name="hospital_location" autocomplete="off" required />
+                <button type="button" class="city-arrow-btn" aria-label="Show city list" title="Show city list">&#9662;</button>
+                <div class="city-dropdown-list"></div>
+              </div>
+            </div>
+
+
+            <div class="form-group loc-group">
+              <label data-i18n="lbl_live_location">Hospital Live Location</label>
+              <input type="hidden" name="hospital_lat" class="loc-lat" value="" />
+              <input type="hidden" name="hospital_lng" class="loc-lng" value="" />
+              <button type="button" class="btn btn-secondary loc-btn">&#128205; <span data-i18n="btn_use_location">Use my current location</span></button>
+              <div class="loc-status" style="margin-top:8px;font-size:13px;color:var(--muted);"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="req_date" data-i18n="lbl_date">Date</label>
+              <input type="date" id="req_date" name="req_date" required />
+            </div>
+
+            <div class="form-group">
+              <label for="req_time" data-i18n="lbl_time">Time</label>
+              <input type="time" id="req_time" name="req_time" required />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" data-i18n="btn_confirm">Confirm</button>
+          </div>
+        </form>
+
+        <hr />
+
+        <h3 data-i18n="alerts_heading">Logged-in User Alerts</h3>
+        {% if not logged_in_email %}
+          <p data-i18n="login_for_alerts">Please Login to view and respond to Emergency Alerts.</p>
+          <a href="{{ url_for('login') }}" class="btn btn-secondary" data-i18n="nav_login">Login</a>
+        {% else %}
+          <p><strong data-i18n="lbl_logged_in_as">Logged in as</strong>: {{ logged_in_email }}</p>
+          {% if user_alerts %}
+            {% for item in user_alerts %}
+              {% set r = item.req %}
+              <div class="card alert-card">
+                <div class="alert-header" data-target="alert-{{ r.id }}" style="cursor: pointer;">
+                  <span class="badge">{{ r.blood_group }}</span>
+                  <span class="badge badge-green">{{ r.units }} <span data-i18n="lbl_units">Unit(s)</span></span>
+                  <strong> — <span class="dyn-name">{{ r.patient_name }}</span> (<span class="dyn-name">{{ r.hospital_name }}</span>)</strong>
+                  <div style="font-size: 13px; color: var(--muted); margin-top: 5px;">
+                    <strong data-i18n="lbl_purpose">Purpose</strong>: <span class="dyn-text">{{ r.purpose }}</span> • {{ r.req_date }} | {{ r.req_time }}
+                  </div>
+                </div>
+
+                <div id="alert-{{ r.id }}" class="alert-details show">
+                  <p><strong data-i18n="lbl_patient_name">Patient Name</strong>: <span class="dyn-name">{{ r.patient_name }}</span> (<strong data-i18n="lbl_age">Age</strong>: {{ r.patient_age }})</p>
+                  <p><strong data-i18n="lbl_purpose">Purpose</strong>: <span class="dyn-text">{{ r.purpose }}</span></p>
+                  <p><strong data-i18n="lbl_blood">Blood Group</strong>: {{ r.blood_group }} — {{ r.units }} <span data-i18n="lbl_units">Unit(s)</span></p>
+                  <p><strong data-i18n="lbl_hospital">Hospital Name</strong>: <span class="dyn-name">{{ r.hospital_name }}</span> (<span class="dyn-city">{{ r.hospital_location }}</span>)</p>
+                  <p><strong data-i18n="lbl_date">Date</strong> & <strong data-i18n="lbl_time">Time</strong>: {{ r.req_date }} | {{ r.req_time }}</p>
+                  {% if item.my_status != 'ACCEPTED' %}
+                    <p><a class="btn btn-call" style="margin-left:0;" href="{{ maps_url(r) }}" target="_blank" rel="noopener">&#128205; <span data-i18n="btn_open_map">Open Hospital Location</span></a></p>
+                  {% endif %}
+
+                  {% if item.my_status == 'ACCEPTED' %}
+                    <div class="accepted-box">
+                      <p><strong data-i18n="hospital_side_details">Hospital Side Details</strong>:</p>
+                      <p><strong data-i18n="lbl_hospital">Hospital Name</strong>: <span class="dyn-name">{{ r.hospital_name }}</span> (<span class="dyn-city">{{ r.hospital_location }}</span>)</p>
+                      <p><strong data-i18n="lbl_purpose">Purpose</strong>: <span class="dyn-text">{{ r.purpose }}</span></p>
+                      <p>
+                        <strong data-i18n="lbl_admin_mobile">Admin / Attendant Number</strong>: {{ r.admin_mobile }}
+                        <a class="btn btn-call" href="tel:{{ r.admin_mobile }}" data-i18n="btn_call">Call</a>
+                      </p>
+                      <p><a class="btn btn-call" style="margin-left:0;" href="{{ maps_url(r) }}" target="_blank" rel="noopener">&#128205; <span data-i18n="btn_open_map">Open Hospital Location</span></a></p>
+                    </div>
+                  {% else %}
+                    <div class="action-row">
+                      <form method="POST" action="{{ url_for('respond_request', req_id=r.id, action='accept') }}">
+                        <button type="submit" class="btn btn-accept" data-i18n="btn_accept">Accept</button>
+                      </form>
+                      <form method="POST" action="{{ url_for('respond_request', req_id=r.id, action='reject') }}">
+                        <button type="submit" class="btn btn-reject" data-i18n="btn_reject">Reject</button>
+                      </form>
+                    </div>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <p data-i18n="no_alerts">No new emergency alerts.</p>
+            <p style="font-size: 13px; color: var(--muted); line-height: 1.6;" data-i18n="alerts_hint">Note: Accept / Reject appears only for requests posted by other people, not your own.</p>
+          {% endif %}
+        {% endif %}
+
+        {% if logged_in_email %}
+        <hr />
+
+        <h3 data-i18n="requests_heading">My Emergency Requests & Donor Details</h3>
+        {% if requests %}
+          {% for r in requests %}
+            <div class="card">
+              <span class="badge">{{ r.blood_group }}</span>
+              <span class="badge badge-green">{{ r.units }} <span data-i18n="lbl_units">Unit(s)</span></span>
+              {% if r.status == 'ACCEPTED' %}
+                <span class="badge badge-green" data-i18n="btn_accept">Accept</span>
+              {% endif %}
+
+              <p><strong data-i18n="lbl_patient_name">Patient Name</strong>: <span class="dyn-name">{{ r.patient_name }}</span> (<strong data-i18n="lbl_age">Age</strong>: {{ r.patient_age }})</p>
+              <p><strong data-i18n="lbl_purpose">Purpose</strong>: <span class="dyn-text">{{ r.purpose }}</span></p>
+              <p>
+                <strong data-i18n="lbl_admin_mobile">Admin / Attendant Number</strong>: {{ r.admin_mobile }}
+                <a class="btn btn-call" href="tel:{{ r.admin_mobile }}" data-i18n="btn_call">Call</a>
+              </p>
+              <p>
+                <strong data-i18n="lbl_hospital">Hospital Name</strong>: <span class="dyn-name">{{ r.hospital_name }}</span> — <span class="dyn-city">{{ r.hospital_location }}</span>
+                <a class="btn btn-call" href="{{ maps_url(r) }}" target="_blank" rel="noopener">&#128205; <span data-i18n="btn_open_map">Open Hospital Location</span></a>
+              </p>
+              <p><strong data-i18n="lbl_date">Date</strong> & <strong data-i18n="lbl_time">Time</strong>: {{ r.req_date }} | {{ r.req_time }}</p>
+
+              {% if r.status == 'ACCEPTED' %}
+                <div class="accepted-box">
+                  <p><strong data-i18n="accepted_by_details">Accepted By</strong>:</p>
+                  <p><strong data-i18n="lbl_name">Name</strong>: <span class="dyn-name">{{ r.accepted_donor_name }}</span> ({{ r.accepted_donor_blood_group }})</p>
+                  <p><strong data-i18n="lbl_age">Age</strong>: {{ r.accepted_donor_age }} | <strong data-i18n="lbl_city">City</strong>: <span class="dyn-city">{{ r.accepted_donor_city }}</span></p>
+                  <p>
+                    <strong data-i18n="lbl_contact_no">Contact Number</strong>: {{ r.accepted_donor_mobile }}
+                    {% if r.accepted_donor_mobile and r.accepted_donor_mobile != '-' %}
+                      <a class="btn btn-call" href="tel:{{ r.accepted_donor_mobile }}" data-i18n="btn_call">Call</a>
+                    {% endif %}
+                  </p>
+                </div>
+              {% endif %}
+
+              {% if r.status != 'ACCEPTED' %}
+                <p style="font-size: 13px; color: var(--muted);" data-i18n="waiting_donor">&#9203; Waiting for a donor to accept...</p>
+              {% endif %}
+
+              {% if logged_in_email and r.owner_email and r.owner_email|lower == logged_in_email|lower %}
+                <div class="action-row">
+                  <a href="{{ url_for('edit_request', req_id=r.id) }}" class="btn btn-secondary">&#9998; <span data-i18n="btn_edit">Edit</span></a>
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <p data-i18n="no_requests">You have not submitted any emergency request yet.</p>
+        {% endif %}
+        {% endif %}
+
+      {% elif active_tab == 'edit_request' %}
+        <h2 data-i18n="btn_edit">Edit</h2>
+        <form method="POST" action="{{ url_for('edit_request', req_id=req.id) }}">
+          <div class="grid-2">
+            <div class="form-group">
+              <label data-i18n="lbl_patient_name">Patient Name</label>
+              <input type="text" name="patient_name" value="{{ req.patient_name }}" autocomplete="off" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_patient_age">Patient Age</label>
+              <input type="number" name="patient_age" min="1" max="120" value="{{ req.patient_age }}" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_purpose">Purpose</label>
+              <input type="text" name="purpose" value="{{ req.purpose }}" autocomplete="off" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_blood">Blood Group</label>
+              <select name="blood_group" required>
+                {% for bg in ['A+','A-','B+','B-','O+','O-','AB+','AB-','A1+','B1+','A1B+'] %}
+                  <option value="{{ bg }}" {{ 'selected' if req.blood_group == bg else '' }}>{{ bg }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_units">Units</label>
+              <input type="number" name="units" min="1" max="20" value="{{ req.units }}" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_admin_mobile">Admin / Attendant Number (10 digits)</label>
+              <input
+                type="text"
+                name="admin_mobile"
+                maxlength="10"
+                inputmode="numeric"
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);"
+                value="{{ req.admin_mobile }}"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_hospital">Hospital Name</label>
+              <input type="text" name="hospital_name" value="{{ req.hospital_name }}" autocomplete="off" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_location">Hospital Location</label>
+              <div class="city-combo-wrap" data-city-combo>
+                <input type="text" name="hospital_location" value="{{ req.hospital_location }}" autocomplete="off" required />
+                <button type="button" class="city-arrow-btn" aria-label="Show city list" title="Show city list">&#9662;</button>
+                <div class="city-dropdown-list"></div>
+              </div>
+            </div>
+
+            <div class="form-group loc-group">
+              <label data-i18n="lbl_live_location">Hospital Live Location</label>
+              <input type="hidden" name="hospital_lat" class="loc-lat" value="{{ req.hospital_lat if req.hospital_lat is not none else '' }}" />
+              <input type="hidden" name="hospital_lng" class="loc-lng" value="{{ req.hospital_lng if req.hospital_lng is not none else '' }}" />
+              <button type="button" class="btn btn-secondary loc-btn">&#128205; <span data-i18n="btn_use_location">Use my current location</span></button>
+              <div class="loc-status" style="margin-top:8px;font-size:13px;color:var(--muted);">{% if req.hospital_lat is not none %}&#10004; {{ req.hospital_lat }}, {{ req.hospital_lng }}{% endif %}</div>
+            </div>
+
+            <div class="form-group">
+              <label data-i18n="lbl_date">Date</label>
+              <input type="date" name="req_date" value="{{ req.req_date }}" required />
+            </div>
+            <div class="form-group">
+              <label data-i18n="lbl_time">Time</label>
+              <input type="time" name="req_time" value="{{ req.req_time }}" required />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" data-i18n="btn_save">Save</button>
+            <a href="{{ url_for('emergency_contact') }}" class="btn btn-secondary" data-i18n="btn_cancel">Cancel</a>
+          </div>
+        </form>
+
+      {% elif active_tab == 'about' %}
+        <h2 data-i18n="nav_about">About</h2>
+        <p data-i18n="about_text">
+          Emergency Blood Donor connects blood donors quickly during emergencies.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    const CITY_SUGGESTIONS = [
+      { ta: "அரியலூர்", en: "Ariyalur", hi: "अरियलूर", te: "అరియలూరు", kn: "ಅರಿಯಲೂರು", ml: "അരിയലൂർ" },
+      { ta: "செங்கல்பட்டு", en: "Chengalpattu", hi: "चेंगलपट्टू", te: "చెంగల్పట్టు", kn: "ಚೆಂಗಲ್ಪಟ್ಟು", ml: "ചെങ്ങൽപ്പേട്ട്" },
+      { ta: "சென்னை", en: "Chennai", hi: "चेन्नई", te: "చెన్నై", kn: "ಚೆನ್ನೈ", ml: "ചെന്നൈ" },
+      { ta: "கோயம்புத்தூர்", en: "Coimbatore", hi: "कोयंबटूर", te: "కోయంబత్తూరు", kn: "ಕೊಯಮತ್ತೂರು", ml: "കോയമ്പത്തൂർ" },
+      { ta: "கடலூர்", en: "Cuddalore", hi: "कुड्डालोर", te: "కడలూరు", kn: "ಕಡಲೂರು", ml: "കടലൂർ" },
+      { ta: "தருமபுரி", en: "Dharmapuri", hi: "धर्मपुरी", te: "ధర్మపురి", kn: "ಧರ್ಮಪುರಿ", ml: "ധർമ്മപുരി" },
+      { ta: "திண்டுக்கல்", en: "Dindigul", hi: "डिंडीगुल", te: "దిండిగల్", kn: "ದಿಂಡಿಗಲ್", ml: "ഡിണ്ടിഗൽ" },
+      { ta: "ஈரோடு", en: "Erode", hi: "इरोड", te: "ఈరోడ్", kn: "ಈರೋಡ್", ml: "ഈറോഡ്" },
+      { ta: "ஓசூர்", en: "Hosur", hi: "होसुर", te: "హోసూరు", kn: "ಹೊಸೂರು", ml: "ഹൊസൂർ" },
+      { ta: "காஞ்சிபுரம்", en: "Kanchipuram", hi: "कांचीपुरम", te: "కాంచీపురం", kn: "ಕಾಂಚೀಪುರಂ", ml: "കാഞ്ചീപുരം" },
+      { ta: "கன்னியாகுமரி", en: "Kanyakumari", hi: "कन्याकुमारी", te: "కన్యాకుమారి", kn: "ಕನ್ಯಾಕುಮಾರಿ", ml: "കന്യാകുമാരി" },
+      { ta: "காரைக்குடி", en: "Karaikudi", hi: "कराईकुडी", te: "కరైకుడి", kn: "ಕಾರೈಕುಡಿ", ml: "കാരൈക്കുടി" },
+      { ta: "கரூர்", en: "Karur", hi: "करूर", te: "కరూర్", kn: "ಕರೂರ್", ml: "കരൂർ" },
+      { ta: "கிருஷ்ணகிரி", en: "Krishnagiri", hi: "कृष्णागिरी", te: "కృష్ణగిరి", kn: "ಕೃಷ್ಣಗಿರಿ", ml: "കൃഷ്ണഗിരി" },
+      { ta: "கும்பகோணம்", en: "Kumbakonam", hi: "कुंभकोणम", te: "కుంభకోణం", kn: "ಕುಂಭಕೋಣಂ", ml: "കുംഭകോണം" },
+      { ta: "மதுரை", en: "Madurai", hi: "मदुरै", te: "మదురై", kn: "ಮಧುರೈ", ml: "മധുര" },
+      { ta: "மயிலாடுதுறை", en: "Mayiladuthurai", hi: "मयिलादुथुराई", te: "మయిలాడుతురై", kn: "ಮಯಿಲಾಡುತುರೈ", ml: "മയിലാടുതുറൈ" },
+      { ta: "நாகப்பட்டினம்", en: "Nagapattinam", hi: "नागपट्टिनम", te: "నాగపట్టినం", kn: "ನಾಗಪಟ್ಟಣಂ", ml: "നാഗപട്ടണം" },
+      { ta: "நாமக்கல்", en: "Namakkal", hi: "नमक्कल", te: "నమక్కల్", kn: "ನಾಮಕ್ಕಲ್", ml: "നമക്കൽ" },
+      { ta: "நாகர்கோவில்", en: "Nagercoil", hi: "नागरकोइल", te: "నాగర్‌కోయిల్", kn: "ನಾಗರ್‌ಕೋಯಿಲ್", ml: "നാഗർകോവിൽ" },
+      { ta: "ஊட்டி", en: "Ooty", hi: "ऊटी", te: "ఊటీ", kn: "ಊಟಿ", ml: "ഊട്ടി" },
+      { ta: "பெரம்பலூர்", en: "Perambalur", hi: "पेरम्बलूर", te: "పెరంబలూరు", kn: "ಪೆರಂಬಲೂರು", ml: "പെരമ്പലൂർ" },
+      { ta: "பொள்ளாச்சி", en: "Pollachi", hi: "पोलाची", te: "పొల్లాచ్చి", kn: "ಪೊಲ್ಲಾಚ್ಚಿ", ml: "പൊള്ളാച്ചി" },
+      { ta: "புதுக்கோட்டை", en: "Pudukkottai", hi: "पुदुक्कोट्टई", te: "పుదుక్కోట్టై", kn: "ಪುದುಕ್ಕೋಟ್ಟೈ", ml: "പുതുക്കോട്ട" },
+      { ta: "ராமநாதபுரம்", en: "Ramanathapuram", hi: "रामनाथपुरम", te: "రామనాథపురం", kn: "ರಾಮನಾಥಪುರಂ", ml: "രാമനാഥപുരം" },
+      { ta: "ராணிப்பேட்டை", en: "Ranipet", hi: "रानीपेट", te: "రాణిపేట", kn: "ರಾಣಿಪೇಟೆ", ml: "റാണിപ്പേട്ട്" },
+      { ta: "சேலம்", en: "Salem", hi: "सलेम", te: "సేలం", kn: "ಸೇಲಂ", ml: "സേലം" },
+      { ta: "சிவகங்கை", en: "Sivaganga", hi: "शिवगंगा", te: "శివగంగ", kn: "ಶಿವಗಂಗಾ", ml: "ശിവഗംഗ" },
+      { ta: "தென்காசி", en: "Tenkasi", hi: "तेनकाशी", te: "తెంకాశి", kn: "ತೆಂಕಾಸಿ", ml: "തെങ്കാശി" },
+      { ta: "தஞ்சாவூர்", en: "Thanjavur", hi: "तंजावुर", te: "తంజావూరు", kn: "ತಂಜಾವೂರು", ml: "തഞ്ചാവൂർ" },
+      { ta: "தேனி", en: "Theni", hi: "थेनी", te: "తేని", kn: "ತೇನಿ", ml: "തേനി" },
+      { ta: "திருவள்ளூர்", en: "Thiruvallur", hi: "तिरुवल्लूर", te: "తిరువళ్ళూరు", kn: "ತಿರುವಳ್ಳೂರು", ml: "തിരുവള്ളൂർ" },
+      { ta: "திருவாரூர்", en: "Thiruvarur", hi: "तिरुवरूर", te: "తిరువారూరు", kn: "ತಿರುವಾರೂರು", ml: "തിരുവാരൂർ" },
+      { ta: "தூத்துக்குடி", en: "Thoothukudi", hi: "थूथुकुडी", te: "తూత్తుకుడి", kn: "ತೂತುಕುಡಿ", ml: "തൂത്തുക്കുടി" },
+      { ta: "திருச்சிராப்பள்ளி", en: "Tiruchirappalli", hi: "तिरुचिरापल्ली", te: "తిరుచిరాపల్లి", kn: "ತಿರುಚಿರಾಪಳ್ಳಿ", ml: "തിരുച്ചിറാപള്ളി" },
+      { ta: "திருநெல்வேலி", en: "Tirunelveli", hi: "तिरुनेलवेली", te: "తిరునెల్వేలి", kn: "ತಿರುನೆಲ್ವೇಲಿ", ml: "തിരുനെൽവേലി" },
+      { ta: "திருப்பூர்", en: "Tiruppur", hi: "तिरुपुर", te: "తిరుప్పూర్", kn: "ತಿರುಪ್ಪೂರ್", ml: "തിരുപ്പൂർ" },
+      { ta: "திருவண்ணாமலை", en: "Tiruvannamalai", hi: "तिरुवन्नामलाई", te: "తిరువణ్ణామలై", kn: "ತಿರುವಣ್ಣಾಮಲೈ", ml: "തിരുവണ്ണാമലൈ" },
+      { ta: "வேலூர்", en: "Vellore", hi: "वेल्लोर", te: "వెల్లూరు", kn: "ವೆಲ್ಲೂರು", ml: "വെല്ലൂർ" },
+      { ta: "விழுப்புரம்", en: "Viluppuram", hi: "विलुप्पुरम", te: "విళుపురం", kn: "ವಿಳುಪುರಂ", ml: "വിഴുപ്പുരം" },
+      { ta: "விருதுநகர்", en: "Virudhunagar", hi: "विरुधुनगर", te: "విరుదునగర్", kn: "ವಿರುದುನಗರ", ml: "വിരുതുനഗർ" }
+    ];
+
+    const TRANSLATIONS = {
+      ta: {
+        nav_home: "ஹோம்",
+        waiting_donor: "⏳ ஒரு தானி Accept செய்ய காத்திருக்கு...",
+        alerts_hint: "குறிப்பு: உங்க சொந்த request-க்கு Accept / Reject வராது. மற்றவங்க போடும் request-க்கு மட்டும் வரும்.",
+        new_alert_banner: "புதிய அவசர ரத்த ரெக்வஸ்ட் வந்திருக்கு — தொடவும்",
+        login_hint: "புது பயனர்னா 3 விவரங்களையும் போட்டு 'அக்கவுண்ட் உருவாக்கு' அழுத்துங்க. ஏற்கனவே அக்கவுண்ட் இருந்தா 'லாகின்' அழுத்துங்க.",
+        new_account_heading: "புது அக்கவுண்ட் உருவாக்கு",
+        lbl_confirm_password: "பாஸ்வேர்ட் மீண்டும்",
+        btn_create_account: "அக்கவுண்ட் உருவாக்கு",
+        lbl_live_location: "ஹாஸ்பிட்டல் லைவ் லொக்கேஷன்",
+        btn_use_location: "என் தற்போதைய லொக்கேஷனை பயன்படுத்து",
+        btn_open_map: "ஹாஸ்பிட்டல் லொக்கேஷனை திற",
+        loc_saved: "லொக்கேஷன் சேமிக்கப்பட்டது",
+        loc_failed: "லொக்கேஷன் கிடைக்கவில்லை. போன் லொக்கேஷன் அனுமதியை ஆன் செய்யவும்.",
+        btn_notify: "நோட்டிஃபிகேஷன் ஆன் செய்",
+        nav_login: "லாகின்",
+        nav_register: "ரெஜிஸ்டர்",
+        nav_find: "ஃபைண்ட் பிளட்",
+        nav_emergency: "எமர்ஜென்சி காண்டாக்ட்",
+        nav_about: "அபௌட்",
+        hero_title: "ஒவ்வொரு துளியும் உயிர் காக்கும்",
+        hero_desc: "அவசர காலங்களில் ரத்த தானிகளை உடனடியாகத் தேடவும், ரத்த தானியாகப் பதிவு செய்யவும், எமர்ஜென்சி காண்டாக்ட் மூலம் விரைவாக இணைக்கவும் இந்த தளம் உதவுகிறது.",
+        stat_donors: "பதிவு செய்யப்பட்ட தானிகள்",
+        stat_requests: "எமர்ஜென்சி ரெக்வஸ்ட்கள்",
+        lbl_email: "ஈமெயில் ஐடி",
+        lbl_password: "பாஸ்வேர்ட்",
+        btn_logout: "லாக்அவுட்",
+        btn_delete: "டெலீட்",
+        btn_edit: "எடிட்",
+        btn_save: "சேவ்",
+        btn_cancel: "கேன்சல்",
+        reg_heading: "டோனர் ரெஜிஸ்டர்",
+        lbl_name: "பெயர்",
+        lbl_mobile_10: "மொபைல் நம்பர் (10 இலக்கங்கள் மட்டும்)",
+        lbl_contact_no: "காண்டாக்ட் நம்பர்",
+        lbl_age: "வயது",
+        lbl_blood: "பிளட் குரூப்",
+        lbl_city: "ஊரு / சிட்டி",
+        lbl_agree: "அனைத்து நிபந்தனைகளுக்கும் சம்மதம் (Agree all conditions)",
+        btn_confirm: "கன்பார்ம்",
+        btn_search: "சர்ச்",
+        btn_call: "கால்",
+        results_heading: "தேடல் முடிவுகள்",
+        no_donors: "பொருந்தும் தானிகள் யாரும் கிடைக்கவில்லை.",
+        lbl_patient_name: "பேஷன்ட் பெயர்",
+        lbl_patient_age: "பேஷன்ட் வயது",
+        lbl_purpose: "என்ன பர்பஸ்காக (Purpose)",
+        lbl_units: "யூனிட் (Units)",
+        lbl_admin_mobile: "அட்மின் / அட்டெண்டெண்ட் நம்பர் (10 இலக்கங்கள்)",
+        lbl_hospital: "ஹாஸ்பிட்டல் பெயர்",
+        lbl_location: "ஹாஸ்பிட்டல் லொகேஷன்",
+        lbl_date: "தேதி",
+        lbl_time: "நேரம்",
+        alerts_heading: "லாகின் செய்தவர்களுக்கு வரும் அலர்ட்கள்",
+        login_for_alerts: "உங்களுக்கு வந்த Emergency Alerts பார்க்க முதலில் Login செய்யவும்.",
+        lbl_logged_in_as: "லாகின் செய்யப்பட்ட அக்கவுண்ட்",
+        hospital_side_details: "ஹாஸ்பிடல் சைடு விவரங்கள்",
+        accepted_by_details: "அக்செப்ட் செய்தவர் விவரங்கள்",
+        btn_accept: "அக்செப்ட்",
+        btn_reject: "ரிஜெக்ட்",
+        no_alerts: "புதிய எமர்ஜென்சி அலர்ட்கள் எதுவும் இல்லை.",
+        requests_heading: "நான் போட்ட எமர்ஜென்சி ரெக்வஸ்ட்கள் & அக்செப்ட் செய்தவர் விவரங்கள்",
+        no_requests: "நீங்க இன்னும் எந்த எமர்ஜென்சி ரெக்வஸ்ட்டும் போடல.",
+        about_text: "அவசர காலங்களில் ரத்த தானிகளை உடனடியாக இணைக்க உருவாக்கப்பட்ட தளம்."
+      },
+      en: {
+        nav_home: "Home",
+        waiting_donor: "⏳ Waiting for a donor to accept...",
+        alerts_hint: "Note: Accept / Reject appears only for requests posted by other people, not your own.",
+        new_alert_banner: "New emergency blood request — tap to respond",
+        login_hint: "New here? Fill all 3 fields and press 'Create Account'. Already have an account? Press 'Login'.",
+        new_account_heading: "Create new account",
+        lbl_confirm_password: "Confirm Password",
+        btn_create_account: "Create Account",
+        lbl_live_location: "Hospital Live Location",
+        btn_use_location: "Use my current location",
+        btn_open_map: "Open Hospital Location",
+        loc_saved: "Location saved",
+        loc_failed: "Could not get location. Please allow location access.",
+        btn_notify: "Enable Notifications",
+        nav_login: "Login",
+        nav_register: "Register",
+        nav_find: "Find Blood",
+        nav_emergency: "Emergency Contact",
+        nav_about: "About",
+        hero_title: "Every Drop Saves a Life",
+        hero_desc: "Find blood donors quickly in emergencies, register as a donor, and connect instantly through Emergency Contact.",
+        stat_donors: "Registered Donors",
+        stat_requests: "Emergency Requests",
+        lbl_email: "Email ID",
+        lbl_password: "Password",
+        btn_logout: "Logout",
+        btn_delete: "Delete",
+        btn_edit: "Edit",
+        btn_save: "Save",
+        btn_cancel: "Cancel",
+        reg_heading: "Donor Register",
+        lbl_name: "Name",
+        lbl_mobile_10: "Mobile Number (10 digits only)",
+        lbl_contact_no: "Contact Number",
+        lbl_age: "Age",
+        lbl_blood: "Blood Group",
+        lbl_city: "City",
+        lbl_agree: "Agree all conditions",
+        btn_confirm: "Confirm",
+        btn_search: "Search",
+        btn_call: "Call",
+        results_heading: "Search Results",
+        no_donors: "No matching donors found.",
+        lbl_patient_name: "Patient Name",
+        lbl_patient_age: "Patient Age",
+        lbl_purpose: "Purpose",
+        lbl_units: "Units",
+        lbl_admin_mobile: "Admin / Attendant Number (10 digits)",
+        lbl_hospital: "Hospital Name",
+        lbl_location: "Hospital Location",
+        lbl_date: "Date",
+        lbl_time: "Time",
+        alerts_heading: "Alerts for Logged-in Users",
+        login_for_alerts: "Please Login to view and respond to Emergency Alerts.",
+        lbl_logged_in_as: "Logged in as",
+        hospital_side_details: "Hospital Side Details",
+        accepted_by_details: "Accepted By Details",
+        btn_accept: "Accept",
+        btn_reject: "Reject",
+        no_alerts: "No new emergency alerts.",
+        requests_heading: "My Emergency Requests & Donor Details",
+        no_requests: "You have not submitted any emergency request yet.",
+        about_text: "Emergency Blood Donor connects blood donors quickly during emergencies."
+      },
+      hi: {
+        nav_home: "होम",
+        waiting_donor: "⏳ किसी दाता के स्वीकार करने की प्रतीक्षा...",
+        alerts_hint: "नोट: स्वीकार/अस्वीकार केवल दूसरों के अनुरोधों पर दिखता है, आपके अपने अनुरोध पर नहीं।",
+        new_alert_banner: "नया इमरजेंसी रक्त अनुरोध आया है — देखने के लिए दबाएं",
+        login_hint: "नए हैं? तीनों विवरण भरकर 'खाता बनाएं' दबाएं। पहले से खाता है? 'लॉगिन' दबाएं।",
+        new_account_heading: "नया खाता बनाएं",
+        lbl_confirm_password: "पासवर्ड दोबारा",
+        btn_create_account: "खाता बनाएं",
+        lbl_live_location: "अस्पताल की लाइव लोकेशन",
+        btn_use_location: "मेरी वर्तमान लोकेशन उपयोग करें",
+        btn_open_map: "अस्पताल की लोकेशन खोलें",
+        loc_saved: "लोकेशन सेव हो गई",
+        loc_failed: "लोकेशन नहीं मिली। कृपया लोकेशन की अनुमति दें।",
+        btn_notify: "नोटिफिकेशन चालू करें",
+        nav_login: "लॉगिन",
+        nav_register: "रजिस्टर",
+        nav_find: "ब्लड खोजें",
+        nav_emergency: "इमरजेंसी संपर्क",
+        nav_about: "अबाउट",
+        hero_title: "हर एक बूंद जीवन बचाती है",
+        hero_desc: "आपातकालीन स्थिति में रक्तदाताओं को तुरंत खोजें, दाता के रूप में पंजीकरण करें और इमरजेंसी संपर्क से जुड़ें।",
+        stat_donors: "पंजीकृत रक्तदाता",
+        stat_requests: "इमरजेंसी अनुरोध",
+        lbl_email: "ईमेल आईडी",
+        lbl_password: "पासवर्ड",
+        btn_logout: "लॉगआउट",
+        btn_delete: "हटाएं",
+        btn_edit: "संपादित करें",
+        btn_save: "सेव करें",
+        btn_cancel: "रद्द करें",
+        reg_heading: "दाता पंजीकरण",
+        lbl_name: "नाम",
+        lbl_mobile_10: "मोबाइल नंबर (केवल 10 अंक)",
+        lbl_contact_no: "संपर्क नंबर",
+        lbl_age: "उम्र",
+        lbl_blood: "ब्लड ग्रुप",
+        lbl_city: "शहर",
+        lbl_agree: "सभी शर्तों से सहमत (Agree all conditions)",
+        btn_confirm: "कन्फर्म",
+        btn_search: "खोजें",
+        btn_call: "कॉल",
+        results_heading: "खोज परिणाम",
+        no_donors: "कोई मेल खाने वाला दाता नहीं मिला।",
+        lbl_patient_name: "मरीज का नाम",
+        lbl_patient_age: "मरीज की उम्र",
+        lbl_purpose: "उद्देश्य (Purpose)",
+        lbl_units: "यूनिट्स",
+        lbl_admin_mobile: "एडमिन / अटेंडेंट नंबर (10 अंक)",
+        lbl_hospital: "अस्पताल का नाम",
+        lbl_location: "अस्पताल स्थान",
+        lbl_date: "तारीख",
+        lbl_time: "समय",
+        alerts_heading: "लॉगिन उपयोगकर्ताओं के लिए अलर्ट",
+        login_for_alerts: "इमरजेंसी अलर्ट देखने और जवाब देने के लिए कृपया लॉगिन करें।",
+        lbl_logged_in_as: "लॉगिन किया गया खाता",
+        hospital_side_details: "अस्पताल पक्ष विवरण",
+        accepted_by_details: "स्वीकार करने वाले का विवरण",
+        btn_accept: "स्वीकार करें",
+        btn_reject: "अस्वीकार करें",
+        no_alerts: "कोई नया इमरजेंसी अलर्ट नहीं है।",
+        requests_heading: "मेरे इमरजेंसी अनुरोध और दाता का विवरण",
+        no_requests: "आपने अभी तक कोई इमरजेंसी अनुरोध नहीं किया है।",
+        about_text: "आपातकालीन समय में रक्तदाताओं को तेज़ी से जोड़ने वाला मंच।"
+      },
+      kn: {
+        nav_home: "ಹೋಮ್",
+        waiting_donor: "⏳ ದಾನಿ ಒಪ್ಪಿಕೊಳ್ಳುವವರೆಗೆ ಕಾಯಲಾಗುತ್ತಿದೆ...",
+        alerts_hint: "ಗಮನಿಸಿ: ಒಪ್ಪಿಕೊಳ್ಳಿ / ತಿರಸ್ಕರಿಸಿ ಇತರರ ಮನವಿಗಳಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ, ನಿಮ್ಮ ಸ್ವಂತ ಮನವಿಗೆ ಅಲ್ಲ.",
+        new_alert_banner: "ಹೊಸ ತುರ್ತು ರಕ್ತ ಮನವಿ ಬಂದಿದೆ — ತೆರೆಯಲು ಒತ್ತಿ",
+        login_hint: "ಹೊಸಬರೇ? ಮೂರೂ ವಿವರ ಭರ್ತಿ ಮಾಡಿ 'ಖಾತೆ ರಚಿಸಿ' ಒತ್ತಿ. ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? 'ಲಾಗಿನ್' ಒತ್ತಿ.",
+        new_account_heading: "ಹೊಸ ಖಾತೆ ರಚಿಸಿ",
+        lbl_confirm_password: "ಪಾಸ್‌ವರ್ಡ್ ಮರುಪ್ರವೇಶ",
+        btn_create_account: "ಖಾತೆ ರಚಿಸಿ",
+        lbl_live_location: "ಆಸ್ಪತ್ರೆಯ ಲೈವ್ ಸ್ಥಳ",
+        btn_use_location: "ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಬಳಸಿ",
+        btn_open_map: "ಆಸ್ಪತ್ರೆಯ ಸ್ಥಳ ತೆರೆಯಿರಿ",
+        loc_saved: "ಸ್ಥಳ ಉಳಿಸಲಾಗಿದೆ",
+        loc_failed: "ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ಥಳ ಅನುಮತಿ ನೀಡಿ.",
+        btn_notify: "ಅಧಿಸೂಚನೆ ಆನ್ ಮಾಡಿ",
+        nav_login: "ಲಾಗಿನ್",
+        nav_register: "ನೋಂದಣಿ",
+        nav_find: "ರಕ್ತ ಹುಡುಕಿ",
+        nav_emergency: "ತುರ್ತು ಸಂಪರ್ಕ",
+        nav_about: "ಕುರಿತು",
+        hero_title: "ಪ್ರತಿಯೊಂದು ಹನಿಯೂ ಜೀವ ಉಳಿಸುತ್ತದೆ",
+        hero_desc: "ತುರ್ತು ಸಂದರ್ಭಗಳಲ್ಲಿ ರಕ್ತದಾನಿಗಳನ್ನು ಬೇಗನೆ ಹುಡುಕಿ, ದಾನಿಯಾಗಿ ನೋಂದಾಯಿಸಿ ಮತ್ತು ತುರ್ತು ಸಂಪರ್ಕದ ಮೂಲಕ ಸಂಪರ್ಕಿಸಿ.",
+        stat_donors: "ನೋಂದಾಯಿತ ದಾನಿಗಳು",
+        stat_requests: "ತುರ್ತು ಮನವಿಗಳು",
+        lbl_email: "ಇಮೇಲ್ ಐಡಿ",
+        lbl_password: "ಪಾಸ್‌ವರ್ಡ್",
+        btn_logout: "ಲಾಗ್‌ಔಟ್",
+        btn_delete: "ಅಳಿಸಿ",
+        btn_edit: "ಸಂಪಾದಿಸಿ",
+        btn_save: "ಉಳಿಸಿ",
+        btn_cancel: "ರದ್ದುಮಾಡಿ",
+        reg_heading: "ದಾನಿ ನೋಂದಣಿ",
+        lbl_name: "ಹೆಸರು",
+        lbl_mobile_10: "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ (10 ಅಂಕೆಗಳು ಮಾತ್ರ)",
+        lbl_contact_no: "ಸಂಪರ್ಕ ಸಂಖ್ಯೆ",
+        lbl_age: "ವಯಸ್ಸು",
+        lbl_blood: "ರಕ್ತದ ಗುಂಪು",
+        lbl_city: "ನಗರ",
+        lbl_agree: "ಎಲ್ಲಾ ಷರತ್ತುಗಳಿಗೆ ಸಮ್ಮತಿ (Agree all conditions)",
+        btn_confirm: "ಖಚಿತಪಡಿಸಿ",
+        btn_search: "ಹುಡುಕಿ",
+        btn_call: "ಕರೆ",
+        results_heading: "ಹುಡುಕಾಟ ಫಲಿತಾಂಶಗಳು",
+        no_donors: "ಹೊಂದಾಣಿಕೆಯಾಗುವ ದಾನಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ.",
+        lbl_patient_name: "ರೋಗಿಯ ಹೆಸರು",
+        lbl_patient_age: "ರೋಗಿಯ ವಯಸ್ಸು",
+        lbl_purpose: "ಉದ್ದೇಶ (Purpose)",
+        lbl_units: "ಯೂನಿಟ್‌ಗಳು",
+        lbl_admin_mobile: "ಅಡ್ಮಿನ್ / ಅಟೆಂಡೆಂಟ್ ಸಂಖ್ಯೆ (10 ಅಂಕೆಗಳು)",
+        lbl_hospital: "ಆಸ್ಪತ್ರೆಯ ಹೆಸರು",
+        lbl_location: "ಆಸ್ಪತ್ರೆಯ ಸ್ಥಳ",
+        lbl_date: "ದಿನಾಂಕ",
+        lbl_time: "ಸಮಯ",
+        alerts_heading: "ಲಾಗಿನ್ ಬಳಕೆದಾರರಿಗೆ ಎಚ್ಚರಿಕೆಗಳು",
+        login_for_alerts: "ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳನ್ನು ನೋಡಲು ಮತ್ತು ಪ್ರತಿಕ್ರಿಯಿಸಲು ದಯವಿಟ್ಟು ಲಾಗಿನ್ ಮಾಡಿ.",
+        lbl_logged_in_as: "ಲಾಗಿನ್ ಆದ ಖಾತೆ",
+        hospital_side_details: "ಆಸ್ಪತ್ರೆ ಕಡೆಯ ವಿವರಗಳು",
+        accepted_by_details: "ಒಪ್ಪಿಕೊಂಡವರ ವಿವರಗಳು",
+        btn_accept: "ಒಪ್ಪಿಕೊಳ್ಳಿ",
+        btn_reject: "ತಿರಸ್ಕರಿಸಿ",
+        no_alerts: "ಹೊಸ ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳಿಲ್ಲ.",
+        requests_heading: "ನನ್ನ ತುರ್ತು ಮನವಿಗಳು ಮತ್ತು ದಾನಿ ವಿವರಗಳು",
+        no_requests: "ನೀವು ಇನ್ನೂ ಯಾವುದೇ ತುರ್ತು ಮನವಿ ಸಲ್ಲಿಸಿಲ್ಲ.",
+        about_text: "ತುರ್ತು ಸಮಯದಲ್ಲಿ ರಕ್ತದಾನಿಗಳನ್ನು ತ್ವರಿತವಾಗಿ ಸಂಪರ್ಕಿಸುವ ವೇದಿಕೆ."
+      },
+      ml: {
+        nav_home: "ഹോം",
+        waiting_donor: "⏳ ഒരു ദാതാവ് സ്വീകരിക്കാൻ കാത്തിരിക്കുന്നു...",
+        alerts_hint: "ശ്രദ്ധിക്കുക: സ്വീകരിക്കുക / നിരസിക്കുക മറ്റുള്ളവരുടെ അഭ്യർത്ഥനകൾക്ക് മാത്രമേ കാണൂ, നിങ്ങളുടേതിനല്ല.",
+        new_alert_banner: "പുതിയ അടിയന്തര രക്ത അഭ്യർത്ഥന വന്നിട്ടുണ്ട് — തൊടുക",
+        login_hint: "പുതിയതാണോ? മൂന്ന് വിവരങ്ങളും നൽകി 'അക്കൗണ്ട് സൃഷ്ടിക്കുക' അമർത്തുക. അക്കൗണ്ട് ഉണ്ടോ? 'ലോഗിൻ' അമർത്തുക.",
+        new_account_heading: "പുതിയ അക്കൗണ്ട് സൃഷ്ടിക്കുക",
+        lbl_confirm_password: "പാസ്‌വേഡ് വീണ്ടും",
+        btn_create_account: "അക്കൗണ്ട് സൃഷ്ടിക്കുക",
+        lbl_live_location: "ആശുപത്രി ലൈവ് ലൊക്കേഷൻ",
+        btn_use_location: "എന്റെ നിലവിലെ ലൊക്കേഷൻ ഉപയോഗിക്കുക",
+        btn_open_map: "ആശുപത്രി ലൊക്കേഷൻ തുറക്കുക",
+        loc_saved: "ലൊക്കേഷൻ സേവ് ചെയ്തു",
+        loc_failed: "ലൊക്കേഷൻ ലഭിച്ചില്ല. ലൊക്കേഷൻ അനുമതി നൽകുക.",
+        btn_notify: "നോട്ടിഫിക്കേഷൻ ഓൺ ചെയ്യുക",
+        nav_login: "ലോഗിൻ",
+        nav_register: "രജിസ്റ്റർ",
+        nav_find: "രക്തം തേടുക",
+        nav_emergency: "എമർജൻസി കോൺടാക്ട്",
+        nav_about: "കുറിച്ച്",
+        hero_title: "ഓരോ തുള്ളിയും ജീവൻ രക്ഷിക്കുന്നു",
+        hero_desc: "അടിയന്തര ഘട്ടങ്ങളിൽ രക്തദാതാക്കളെ വേഗത്തിൽ കണ്ടെത്തുക, ദാതാവായി രജിസ്റ്റർ ചെയ്യുക, എമർജൻസി കോൺടാക്ട് വഴി ബന്ധപ്പെടുക.",
+        stat_donors: "രജിസ്റ്റർ ചെയ്ത ദാതാക്കൾ",
+        stat_requests: "എമർജൻസി അഭ്യർത്ഥനകൾ",
+        lbl_email: "ഇമെയിൽ ഐഡി",
+        lbl_password: "പാസ്‌വേഡ്",
+        btn_logout: "ലോഗ്ഔട്ട്",
+        btn_delete: "ഇല്ലാതാക്കുക",
+        btn_edit: "എഡിറ്റ്",
+        btn_save: "സേവ്",
+        btn_cancel: "റദ്ദാക്കുക",
+        reg_heading: "ദാതാവ് രജിസ്റ്റർ",
+        lbl_name: "പേര്",
+        lbl_mobile_10: "മൊബൈൽ നമ്പർ (10 അക്കങ്ങൾ മാത്രം)",
+        lbl_contact_no: "കോൺടാക്ട് നമ്പർ",
+        lbl_age: "പ്രായം",
+        lbl_blood: "രക്തഗ്രൂപ്പ്",
+        lbl_city: "നഗരം",
+        lbl_agree: "എല്ലാ നിബന്ധനകളും അംഗീകരിക്കുന്നു (Agree all conditions)",
+        btn_confirm: "സ്ഥിരീകരിക്കുക",
+        btn_search: "തിരയുക",
+        btn_call: "വിളിക്കുക",
+        results_heading: "തിരയൽ ഫലങ്ങൾ",
+        no_donors: "ചേരുന്ന ദാതാക്കളെ കണ്ടെത്താനായില്ല.",
+        lbl_patient_name: "രോഗിയുടെ പേര്",
+        lbl_patient_age: "രോഗിയുടെ പ്രായം",
+        lbl_purpose: "ആവശ്യം (Purpose)",
+        lbl_units: "യൂണിറ്റുകൾ",
+        lbl_admin_mobile: "അഡ്മിൻ / അറ്റൻഡന്റ് നമ്പർ (10 അക്കങ്ങൾ)",
+        lbl_hospital: "ആശുപത്രിയുടെ പേര്",
+        lbl_location: "ആശുപത്രി സ്ഥലം",
+        lbl_date: "തീയതി",
+        lbl_time: "സമയം",
+        alerts_heading: "ലോഗിൻ ചെയ്തവർക്കുള്ള അലർട്ടുകൾ",
+        login_for_alerts: "എമർജൻസി അലർട്ടുകൾ കാണാനും പ്രതികരിക്കാനും ദയവായി ലോഗിൻ ചെയ്യുക.",
+        lbl_logged_in_as: "ലോഗിൻ ചെയ്ത അക്കൗണ്ട്",
+        hospital_side_details: "ആശുപത്രി ഭാഗത്തെ വിവരങ്ങൾ",
+        accepted_by_details: "സ്വീകരിച്ചയാളുടെ വിവരങ്ങൾ",
+        btn_accept: "സ്വീകരിക്കുക",
+        btn_reject: "നിരസിക്കുക",
+        no_alerts: "പുതിയ എമർജൻസി അലർട്ടുകൾ ഇല്ല.",
+        requests_heading: "എന്റെ എമർജൻസി അഭ്യർത്ഥനകൾ & ദാതാവിന്റെ വിവരങ്ങൾ",
+        no_requests: "നിങ്ങൾ ഇതുവരെ എമർജൻസി അഭ്യർത്ഥന സമർപ്പിച്ചിട്ടില്ല.",
+        about_text: "അടിയന്തര ഘട്ടങ്ങളിൽ രക്തദാതാക്കളെ വേഗത്തിൽ ബന്ധിപ്പിക്കുന്ന പ്ലാറ്റ്ഫോം."
+      },
+      te: {
+        nav_home: "హోమ్",
+        waiting_donor: "⏳ దాత అంగీకరించే వరకు వేచి ఉంది...",
+        alerts_hint: "గమనిక: అంగీకరించు / తిరస్కరించు ఇతరుల అభ్యర్థనలకే కనిపిస్తుంది, మీ స్వంతదానికి కాదు.",
+        new_alert_banner: "కొత్త అత్యవసర రక్త అభ్యర్థన వచ్చింది — నొక్కండి",
+        login_hint: "కొత్తవారా? మూడు వివరాలు ఇచ్చి 'ఖాతా సృష్టించండి' నొక్కండి. ఖాతా ఉందా? 'లాగిన్' నొక్కండి.",
+        new_account_heading: "కొత్త ఖాతా సృష్టించండి",
+        lbl_confirm_password: "పాస్‌వర్డ్ మళ్లీ",
+        btn_create_account: "ఖాతా సృష్టించండి",
+        lbl_live_location: "ఆసుపత్రి లైవ్ లొకేషన్",
+        btn_use_location: "నా ప్రస్తుత లొకేషన్ ఉపయోగించు",
+        btn_open_map: "ఆసుపత్రి లొకేషన్ తెరవండి",
+        loc_saved: "లొకేషన్ సేవ్ అయింది",
+        loc_failed: "లొకేషన్ దొరకలేదు. దయచేసి లొకేషన్ అనుమతి ఇవ్వండి.",
+        btn_notify: "నోటిఫికేషన్ ఆన్ చేయండి",
+        nav_login: "లాగిన్",
+        nav_register: "రిజిస్టర్",
+        nav_find: "బ్లడ్ వెతకండి",
+        nav_emergency: "ఎమర్జెన్సీ కాంటాక్ట్",
+        nav_about: "గురించి",
+        hero_title: "ప్రతి చుక్క ప్రాణం కాపాడుతుంది",
+        hero_desc: "అత్యవసర సమయాల్లో రక్తదాతలను త్వరగా కనుగొనండి, దాతగా నమోదు చేసుకోండి మరియు ఎమర్జెన్సీ కాంటాక్ట్ ద్వారా కలవండి.",
+        stat_donors: "నమోదైన దాతలు",
+        stat_requests: "ఎమర్జెన్సీ అభ్యర్థనలు",
+        lbl_email: "ఈమెయిల్ ఐడీ",
+        lbl_password: "పాస్‌వర్డ్",
+        btn_logout: "లాగ్‌అవుట్",
+        btn_delete: "తొలగించు",
+        btn_edit: "ఎడిట్",
+        btn_save: "సేవ్",
+        btn_cancel: "రద్దు చేయి",
+        reg_heading: "దాత రిజిస్టర్",
+        lbl_name: "పేరు",
+        lbl_mobile_10: "మొబైల్ నంబర్ (10 అంకెలు మాత్రమే)",
+        lbl_contact_no: "కాంటాక్ట్ నంబర్",
+        lbl_age: "వయస్సు",
+        lbl_blood: "బ్లడ్ గ్రూప్",
+        lbl_city: "నగరం",
+        lbl_agree: "అన్ని షరతులకు అంగీకారం (Agree all conditions)",
+        btn_confirm: "కన్ఫర్మ్",
+        btn_search: "వెతకండి",
+        btn_call: "కాల్",
+        results_heading: "శోధన ఫలితాలు",
+        no_donors: "సరిపోయే దాతలు ఎవరూ దొరకలేదు.",
+        lbl_patient_name: "రోగి పేరు",
+        lbl_patient_age: "రోగి వయస్సు",
+        lbl_purpose: "ఉద్దేశం (Purpose)",
+        lbl_units: "యూనిట్లు",
+        lbl_admin_mobile: "అడ్మిన్ / అటెండెంట్ నంబర్ (10 అంకెలు)",
+        lbl_hospital: "ఆసుపత్రి పేరు",
+        lbl_location: "ఆసుపత్రి ప్రదేశం",
+        lbl_date: "తేదీ",
+        lbl_time: "సమయం",
+        alerts_heading: "లాగిన్ అయిన యూజర్లకు అలర్ట్‌లు",
+        login_for_alerts: "ఎమర్జెన్సీ అలర్ట్‌లు చూడటానికి మరియు స్పందించడానికి దయచేసి లాగిన్ చేయండి.",
+        lbl_logged_in_as: "లాగిన్ అయిన ఖాతా",
+        hospital_side_details: "ఆసుపత్రి వైపు వివరాలు",
+        accepted_by_details: "అంగీకరించిన వారి వివరాలు",
+        btn_accept: "అంగీకరించు",
+        btn_reject: "తిరస్కరించు",
+        no_alerts: "కొత్త ఎమర్జెన్సీ అలర్ట్‌లు లేవు.",
+        requests_heading: "నా ఎమర్జెన్సీ అభ్యర్థనలు & దాత వివరాలు",
+        no_requests: "మీరు ఇంకా ఎమర్జెన్సీ అభ్యర్థన పంపలేదు.",
+        about_text: "అత్యవసర సమయాల్లో రక్తదాతలను త్వరగా కలిపే వేదిక."
+      }
+    };
+
+    const TRANSLATION_CACHE = {};
+
+    function applyStaticLanguage(lang) {
+      const dict = TRANSLATIONS[lang] || TRANSLATIONS.ta;
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-i18n]").forEach(function (el) {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) {
+          el.textContent = dict[key];
+        }
+      });
+    }
+
+    // City names: exact match from our own list (no machine translation)
+    function translateCity(text, lang) {
+      const t = (text || "").trim().toLowerCase();
+      if (!t) return text;
+      for (const c of CITY_SUGGESTIONS) {
+        if (Object.values(c).some(function (v) { return v.toLowerCase() === t; })) {
+          return c[lang] || c.en;
+        }
+      }
+      return text; // unknown city: show exactly what was typed
+    }
+
+    // Free text such as "Purpose" only (names are NEVER translated)
+    async function translateValue(text, targetLang) {
+      const clean = (text || "").trim();
+      if (!clean || clean === "-") return clean;
+      if (targetLang === "en" && /^[a-zA-Z0-9\s.,()-]+$/.test(clean)) {
+        return clean;
+      }
+
+      const cacheKey = `${targetLang}::${clean}`;
+      if (TRANSLATION_CACHE[cacheKey]) {
+        return TRANSLATION_CACHE[cacheKey];
+      }
+
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(clean)}`;
+        const res = await fetch(url);
+        if (!res.ok) return clean;
+        const data = await res.json();
+        if (Array.isArray(data) && Array.isArray(data[0])) {
+          const translated = data[0].map(part => part[0]).join("").trim();
+          if (translated) {
+            TRANSLATION_CACHE[cacheKey] = translated;
+            return translated;
+          }
+        }
+      } catch (err) {
+        return clean;
+      }
+      return clean;
+    }
+
+    // ---- Names / hospital names: transliterate (sound), never translate (meaning) ----
+    const NAME_CACHE = {};
+
+    async function transliterateWord(word, lang) {
+      const key = lang + "::" + word;
+      if (NAME_CACHE[key]) return NAME_CACHE[key];
+      try {
+        const url = "https://inputtools.google.com/request?text=" + encodeURIComponent(word) +
+          "&itc=" + lang + "-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage";
+        const res = await fetch(url);
+        if (!res.ok) return word;
+        const data = await res.json();
+        if (data && data[0] === "SUCCESS" && data[1] && data[1][0] && data[1][0][1] && data[1][0][1][0]) {
+          NAME_CACHE[key] = data[1][0][1][0];
+          return NAME_CACHE[key];
+        }
+      } catch (err) { /* fall through */ }
+      return word;
+    }
+
+    async function transliterateName(text, lang) {
+      const clean = (text || "").trim();
+      if (!clean || lang === "en") return clean;
+      // already typed in a non-Latin script -> keep exactly as typed
+      if (/[^\u0000-\u007F]/.test(clean)) return clean;
+      const words = clean.split(/\s+/);
+      const out = [];
+      for (const w of words) {
+        // keep numbers / symbols untouched
+        out.push(/^[A-Za-z]+$/.test(w) ? await transliterateWord(w, lang) : w);
+      }
+      return out.join(" ");
+    }
+
+    async function applyDynamicTranslations(targetLang) {
+      document.querySelectorAll(".dyn-city").forEach(function (el) {
+        if (!el.dataset.origText) el.dataset.origText = el.textContent.trim();
+        el.textContent = translateCity(el.dataset.origText, targetLang);
+      });
+
+      const nameNodes = document.querySelectorAll(".dyn-name");
+      for (const el of nameNodes) {
+        if (!el.dataset.origText) el.dataset.origText = el.textContent.trim();
+        el.textContent = await transliterateName(el.dataset.origText, targetLang);
+      }
+
+      const nodes = document.querySelectorAll(".dyn-text");
+      for (const el of nodes) {
+        if (!el.dataset.origText) el.dataset.origText = el.textContent.trim();
+        const orig = el.dataset.origText;
+        if (!orig) continue;
+        el.textContent = await translateValue(orig, targetLang);
+      }
+    }
+
+    // ---- Push notifications ----
+    const PUSH_ENABLED = {{ 'true' if push_enabled else 'false' }};
+    const VAPID_PUBLIC_KEY = "{{ vapid_public_key or '' }}";
+    const USER_LOGGED_IN = {{ 'true' if session.get('user_email') else 'false' }};
+
+    function urlB64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      const arr = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+      return arr;
+    }
+
+    async function subscribePush() {
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      await fetch("/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(sub)
+      });
+    }
+
+    function setupPush() {
+      const btn = document.getElementById("enablePushBtn");
+      if (!PUSH_ENABLED || !USER_LOGGED_IN || !VAPID_PUBLIC_KEY) return;
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+
+      if (Notification.permission === "granted") {
+        subscribePush().catch(function () {});
+      } else if (Notification.permission === "default" && btn) {
+        btn.style.display = "inline-flex";
+        btn.addEventListener("click", async function () {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            try { await subscribePush(); btn.style.display = "none"; } catch (e) {}
+          } else {
+            btn.style.display = "none";
+          }
+        });
+      }
+    }
+
+    function getCurrentUiLang() {
+      const sel = document.getElementById("langSelect");
+      return (sel && sel.value) || "{{ current_lang or 'ta' }}";
+    }
+
+    function setupCityCombos() {
+      document.querySelectorAll("[data-city-combo]").forEach(function (wrap) {
+        const input = wrap.querySelector("input[type='text']");
+        const arrowBtn = wrap.querySelector(".city-arrow-btn");
+        const listEl = wrap.querySelector(".city-dropdown-list");
+        if (!input || !arrowBtn || !listEl) return;
+
+        function renderList(filterText, showAllOnEmpty) {
+          const q = (filterText || "").trim().toLowerCase();
+          const lang = getCurrentUiLang();
+
+          const matches = CITY_SUGGESTIONS
+            .map(function (c) {
+              return (c[lang] || c.en || "").trim();
+            })
+            .filter(function (label) {
+              if (!label) return false;
+              if (!q) return Boolean(showAllOnEmpty);
+              return label.toLowerCase().startsWith(q);
+            });
+
+          listEl.innerHTML = "";
+          if (!matches.length) {
+            listEl.classList.remove("open");
+            return;
+          }
+
+          matches.forEach(function (label) {
+            const row = document.createElement("div");
+            row.className = "city-option-item";
+            row.textContent = label;
+            row.addEventListener("mousedown", function (e) {
+              e.preventDefault();
+              input.value = label;
+              listEl.classList.remove("open");
+            });
+            listEl.appendChild(row);
+          });
+
+          listEl.classList.add("open");
+        }
+
+        input.addEventListener("input", function () {
+          renderList(input.value, false);
+        });
+
+        input.addEventListener("focus", function () {
+          if (input.value.trim()) {
+            renderList(input.value, false);
+          }
+        });
+
+        arrowBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (listEl.classList.contains("open")) {
+            listEl.classList.remove("open");
+          } else {
+            renderList(input.value, true);
+            input.focus();
+          }
+        });
+
+        input.addEventListener("blur", function () {
+          setTimeout(function () {
+            listEl.classList.remove("open");
+          }, 140);
+        });
+      });
+
+      document.addEventListener("click", function (e) {
+        document.querySelectorAll(".city-dropdown-list.open").forEach(function (listEl) {
+          if (!listEl.parentElement.contains(e.target)) {
+            listEl.classList.remove("open");
+          }
+        });
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const langSelect = document.getElementById("langSelect");
+      const langForm = document.getElementById("langForm");
+      const initialLang = "{{ current_lang or 'ta' }}";
+
+      applyStaticLanguage(initialLang);
+      applyDynamicTranslations(initialLang);
+      setupCityCombos();
+      setupPush();
+
+      // ---- New-request banner (works on every page, even without push) ----
+      (function () {
+        const banner = document.getElementById("alertBanner");
+        if (!banner || !USER_LOGGED_IN) return;
+        const counter = document.getElementById("alertCount");
+        function check() {
+          fetch("/api/alert-count", { cache: "no-store" })
+            .then(function (r) { return r.json(); })
+            .then(function (j) {
+              const onEmergencyPage = location.pathname.indexOf("/emergency-contact") === 0;
+              if (j.count > 0 && !onEmergencyPage) {
+                counter.textContent = j.count;
+                banner.classList.add("show");
+                banner.setAttribute("href", "/emergency-contact#alert-" + j.latest);
+              } else {
+                banner.classList.remove("show");
+              }
+            })
+            .catch(function () {});
+        }
+        check();
+        setInterval(check, 20000);
+      })();
+
+      // ---- Stop double submits (register / emergency forms) ----
+      document.querySelectorAll('form[action="/register"], form[action="/emergency-contact"]').forEach(function (f) {
+        f.addEventListener("submit", function () {
+          setTimeout(function () {
+            f.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+          }, 0);
+        });
+      });
+      window.addEventListener("pageshow", function () {
+        document.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = false; });
+      });
+
+      // ---- Capture hospital live location (GPS) ----
+      document.querySelectorAll(".loc-group").forEach(function (grp) {
+        const btn = grp.querySelector(".loc-btn");
+        const latEl = grp.querySelector(".loc-lat");
+        const lngEl = grp.querySelector(".loc-lng");
+        const status = grp.querySelector(".loc-status");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          const dict = TRANSLATIONS[getCurrentUiLang()] || TRANSLATIONS.en;
+          if (!navigator.geolocation) { status.textContent = dict.loc_failed; return; }
+          status.textContent = "...";
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              latEl.value = pos.coords.latitude.toFixed(6);
+              lngEl.value = pos.coords.longitude.toFixed(6);
+              status.textContent = "\u2714 " + dict.loc_saved + " (" + latEl.value + ", " + lngEl.value + ")";
+            },
+            function () { status.textContent = dict.loc_failed; },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+          );
+        });
+      });
+
+      // Opened from a notification: show that alert's Accept / Reject box
+      if (location.hash && location.hash.indexOf("#alert-") === 0) {
+        const target = document.querySelector(location.hash);
+        if (target) {
+          target.classList.add("show");
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+
+      if (langSelect && langForm) {
+        langSelect.addEventListener("change", function () {
+          const chosen = langSelect.value;
+          applyStaticLanguage(chosen);
+          applyDynamicTranslations(chosen);
+          langForm.submit();
+        });
+      }
+
+      const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+      const passwordInput = document.getElementById("password");
+      const eyeOpenIcon = document.getElementById("eyeOpenIcon");
+      const eyeClosedIcon = document.getElementById("eyeClosedIcon");
+
+      if (togglePasswordBtn && passwordInput && eyeOpenIcon && eyeClosedIcon) {
+        togglePasswordBtn.addEventListener("click", function () {
+          const isPassword = passwordInput.getAttribute("type") === "password";
+          passwordInput.setAttribute("type", isPassword ? "text" : "password");
+          eyeOpenIcon.style.display = isPassword ? "none" : "block";
+          eyeClosedIcon.style.display = isPassword ? "block" : "none";
+        });
+      }
+
+      document.querySelectorAll(".alert-header").forEach(function (header) {
+        header.addEventListener("click", function () {
+          const targetId = header.getAttribute("data-target");
+          const box = document.getElementById(targetId);
+          if (box) {
+            box.classList.toggle("show");
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
