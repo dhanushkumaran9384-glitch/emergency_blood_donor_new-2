@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import hashlib
 import hmac
 import json
 import os
@@ -28,7 +29,8 @@ _secret = os.environ.get("SECRET_KEY")
 if not _secret:
     if ON_RENDER:
         print("WARNING: SECRET_KEY is not set. Set it in Render > Environment.")
-        _secret = os.urandom(32).hex()
+        _db = os.environ.get("DATABASE_URL", "")
+        _secret = hashlib.sha256(("session:" + _db).encode()).hexdigest() if _db else os.urandom(32).hex()
     else:
         _secret = "local-dev-secret-key"
 app.secret_key = _secret
@@ -60,7 +62,7 @@ VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "mailto:admin@example.com").stri
 PUSH_ENABLED = bool(webpush and VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY)
 
 # Emergency requests can only be created / edited by logged-in users
-REQUIRE_LOGIN_FOR_EMERGENCY = True
+REQUIRE_LOGIN_FOR_EMERGENCY = False
 
 # Testing aid: lets you Accept / Reject your OWN request so you can try the whole flow alone.
 # ON automatically on your own computer, OFF on Render (the live site).
@@ -72,6 +74,7 @@ GMAIL_PATTERN = re.compile(r"^[a-zA-Z0-9._%+-]+@gmail\.com$")
 
 MESSAGES = {
     "ta": {
+        "too_many_requests": "அதிக ரெக்வஸ்ட்கள். ஒரு மணி நேரம் கழித்து முயற்சிக்கவும் அல்லது லாகின் செய்யவும்.",
         "login_incorrect": "ஃபர்ஸ்ட் ஈமெயில் மற்றும் பாஸ்வேர்ட் சரியாகக் கொடுங்கள். ஈமெயில் அல்லது பாஸ்வேர்ட் தவறாக இருந்தால் லாகின் ஆகாது.",
         "gmail_already_used": "இந்த ஈமெயில் ஏற்கனவே பயன்படுத்தப்பட்டுவிட்டது. ஒரு ஈமெயிலை ஒரு முறை மட்டுமே பயன்படுத்த முடியும்.",
         "login_success": "வெற்றிகரமாக லாகின் ஆகிவிட்டது! இப்போது ரெஜிஸ்டர் செய்யலாம்.",
@@ -117,6 +120,7 @@ MESSAGES = {
         "admin_disabled": "Admin password சர்வரில் செட் செய்யப்படவில்லை.",
     },
     "en": {
+        "too_many_requests": "Too many requests. Try again in an hour, or login.",
         "login_incorrect": "Incorrect! Please enter a valid Gmail and matching password.",
         "gmail_already_used": "Incorrect! This email is already used. One email can be used only once.",
         "login_success": "Logged in successfully! You can register now.",
@@ -486,7 +490,10 @@ def verify_password(stored, given):
 
 def login_session(user_row):
     lang = session.get("lang")
+    my_ids = session.get("my_req_ids")
     session.clear()
+    if my_ids:
+        session["my_req_ids"] = my_ids
     if lang:
         session["lang"] = lang
     session.permanent = True  # stay logged in on this browser
@@ -719,7 +726,7 @@ def notify_new_request(req_id, blood_group, units, hospital_name, hospital_locat
         "tag": f"req-{req_id}",
         "url": f"/emergency-contact#alert-{req_id}",
     }
-    threading.Thread(target=_push_worker, args=(payload, owner_email, None, True), daemon=True).start()
+    threading.Thread(target=_push_worker, args=(payload, owner_email, None, False), daemon=True).start()
 
 
 def notify_request_accepted(req_id, owner_email):
@@ -749,6 +756,11 @@ def set_language():
 @app.route("/")
 def home():
     conn = get_db_connection()
+    # Already logged in on this browser: skip the home / login page
+    if current_user_row(conn):
+        target = url_for("find_blood") if has_completed_registration(conn) else url_for("register")
+        conn.close()
+        return redirect(target)
     donor_count = conn.execute("SELECT COUNT(*) AS cnt FROM donors").fetchone()["cnt"]
     req_count = conn.execute("SELECT COUNT(*) AS cnt FROM emergency_requests").fetchone()["cnt"]
     conn.close()
@@ -1035,6 +1047,23 @@ def alert_count():
     return resp
 
 
+_POSTED = {}  # ip -> times of recent emergency requests
+
+
+def _posted_too_often(ip):
+    now = time.time()
+    recent = [t for t in _POSTED.get(ip, []) if now - t < 3600]
+    _POSTED[ip] = recent
+    return len(recent) >= 5
+
+
+def _is_my_request(row, email):
+    """Posted by this account, or from this browser without logging in."""
+    if email and (row["owner_email"] or "").lower() == email.lower():
+        return True
+    return row["id"] in session.get("my_req_ids", [])
+
+
 @app.route("/emergency-contact", methods=["GET", "POST"])
 def emergency_contact():
     logged_in_email = session.get("user_email")
@@ -1045,6 +1074,8 @@ def emergency_contact():
             return redirect(url_for("login"))
 
         data, error_key = parse_request_form(request.form)
+        if not error_key and not logged_in_email and _posted_too_often(_client_ip()):
+            error_key = "too_many_requests"
         if error_key:
             flash(tr(error_key), "error")
         else:
@@ -1068,6 +1099,9 @@ def emergency_contact():
             )
             new_req_id = cur.lastrowid
             conn.commit()
+            _POSTED.setdefault(_client_ip(), []).append(time.time())
+            session.permanent = True
+            session["my_req_ids"] = (session.get("my_req_ids", []) + [new_req_id])[-20:]
             users_count = conn.execute("SELECT COUNT(*) AS cnt FROM users").fetchone()["cnt"]
             conn.close()
             notify_new_request(
@@ -1080,15 +1114,12 @@ def emergency_contact():
     conn = get_db_connection()
     rows = conn.execute("SELECT * FROM emergency_requests ORDER BY id DESC").fetchall()
 
-    user_alerts = _alerts_for(conn, logged_in_email, rows) if logged_in_email else []
+    user_alerts = _alerts_for(conn, logged_in_email, rows) if current_user_row(conn) else []
 
     conn.close()
 
     # Only the person who submitted a request may see it here (with the donor's details)
-    my_requests = []
-    if logged_in_email:
-        my_requests = [r for r in rows
-                       if (r["owner_email"] or "").lower() == logged_in_email.lower()]
+    my_requests = [r for r in rows if _is_my_request(r, logged_in_email)]
 
     return render_template(
         "index.html",
@@ -1102,9 +1133,6 @@ def emergency_contact():
 @app.route("/edit-request/<int:req_id>", methods=["GET", "POST"])
 def edit_request(req_id):
     email = session.get("user_email")
-    if not email:
-        flash(tr("login_required_emergency"), "error")
-        return redirect(url_for("login"))
 
     conn = get_db_connection()
     row = conn.execute("SELECT * FROM emergency_requests WHERE id = ?", (req_id,)).fetchone()
@@ -1114,7 +1142,7 @@ def edit_request(req_id):
         return redirect(url_for("emergency_contact"))
 
     # Only the person who created the request can edit it
-    if (row["owner_email"] or "").lower() != email.lower():
+    if not _is_my_request(row, email):
         conn.close()
         flash(tr("edit_not_allowed"), "error")
         return redirect(url_for("emergency_contact"))
