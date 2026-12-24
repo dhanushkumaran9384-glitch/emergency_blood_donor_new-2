@@ -888,10 +888,7 @@
           <a href="{{ url_for('login') }}" class="btn btn-secondary" data-i18n="nav_login">Login</a>
         {% else %}
           <p><strong data-i18n="lbl_logged_in_as">Logged in as</strong>: {{ logged_in_email }}</p>
-          {% if not is_donor %}
-            <p>Please register as a donor to see emergency requests.</p>
-            <a href="{{ url_for('register') }}" class="btn btn-secondary">Register</a>
-          {% elif user_alerts %}
+          {% if user_alerts %}
             {% for item in user_alerts %}
               {% set r = item.req %}
               <div class="card alert-card">
@@ -1883,3 +1880,4 @@
   </script>
 </body>
 </html>
+    
